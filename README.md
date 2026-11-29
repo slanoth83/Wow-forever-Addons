@@ -1,73 +1,73 @@
 # WoW Forever addons – Slanoth83
 
-Kauppa- ja hinta-addoneita **World of Warcraft: Foreveriin** (client 1.60, interface 16001).
+Trading and price addons for **World of Warcraft: Forever** (client 1.60, interface 16001).
 
-## Asennus
+## Installation
 
-1. Lataa addonit: **Code → Download ZIP**.
-2. Pura zip.
-3. Kopioi haluamasi addonikansiot (esim. `WritPrice`, `WaylaidCrates` …) kansioon
+1. Download the addons: **Code → Download ZIP**.
+2. Unzip the file.
+3. Copy the addon folders you want (e.g. `WritPrice`, `WaylaidCrates` …) to
    `World of Warcraft\_forever_\Interface\AddOns\`
-   Kansion nimen pitää olla sama kuin sen sisällä olevan `.toc`-tiedoston nimi.
-4. Käynnistä peli uudelleen ja tarkista hahmovalikon **AddOns**-listasta, että addonit ovat päällä.
+   The folder name must match the name of the `.toc` file inside it.
+4. Restart the game and check in the character screen's **AddOns** list that the addons are enabled.
 
-Jokaisessa addonissa on `?`-nappi tai komento, joka näyttää ohjeet.
+Every addon has a `?` button or a command that shows its help.
 
-## Addonit
+## Addons
 
-| Addon | Mitä tekee | Komento |
+| Addon | What it does | Command |
 |---|---|---|
-| **WritPrice** | Skannaa AH:sta kaikki Craftsman's Writit ja näyttää, mikä tilaus on halvin tehdä (writ + tavara tai materiaalit). Toimituspaikka, manner, lento­matka, pudotuslaatikko omalle writille, myy vai pidä -vertailu, tilaustavaroiden merkintä ja hohto repussa. | `/writ` |
-| **WaylaidCrates** | Mikä Waylaid Crate antaa Merchant's Favorin halvimmalla. Kaikki täyttövaihtoehdot, itse valmistaminen, pudotuslaatikko ja myy vai pidä -vertailu. | `/crate` |
-| **MarketHistory** | Tallentaa WritPricen ja WaylaidCratesin skannaamat hinnat pysyvästi. Tooltipissa markkinahinta ja ero 3 / 7 / 30 päivän keskiarvoon, historiaikkuna ja hintagraafi (Graph-nappi AH:n vieressä). | `/mh` |
-| **HerbPrice** | Pieni ikkuna, jossa yrttien ja malmien AH-hinnat kalleimmasta halvimpaan. Kuvake vaihtaa yrtit / malmit, näkymät: kaikki, tämän alueen, top 5 ja top 10. Oma AH-skannaus tai Auctionatorin hinnat. | `/hp` |
+| **WritPrice** | Scans the AH for every Craftsman's Writ and shows which order is the cheapest to complete (writ + order item or its materials). Turn-in zone, continent, flight distance, a drop box for your own writ, sell-or-keep check, tags and a glow on order items in your bags. | `/writ` |
+| **WaylaidCrates** | Which Waylaid Crate gives Merchant's Favor for the least gold. Every fill option, crafting it yourself, a drop box and a sell-or-keep check. | `/crate` |
+| **MarketHistory** | Keeps the prices that WritPrice and WaylaidCrates scan for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
+| **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. | `/hp` |
 
-WritPrice, WaylaidCrates ja MarketHistory toimivat parhaiten yhdessä, mutta jokainen addon toimii myös yksin.
+WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own.
 
-## Kuvat ja käyttö
+## Screenshots and usage
 
-### WritPrice – halvimmat Craftsman's Writ -tilaukset
+### WritPrice – the cheapest Craftsman's Writ orders
 
 ![WritPrice](images/writprice.png)
 
-1. Avaa ammatti-ikkunasi kerran, niin addon oppii writtien materiaalit.
-2. Avaa Auction House ja paina **Scan AH** (tai Writs-nappi AH:n vieressä).
-3. Välilehdet Journeyman / Expert / Artisan. **Total** = writ + halvempi tapa (osta tavara tai sen materiaalit). Vihreä rivi = halvin tilaus. **Turn-in zone** ja **Flight** kertovat, minne writ viedään ja kuinka kaukana lähin lentomestari on.
-4. **Pudotuslaatikko** (alhaalla): raahaa writ repusta laatikkoon → tilaustavaran ja materiaalien hinnat, toimituspaikka, manner ja **myy vai pidä** -vertailu (AH:n 5 % + deposit huomioitu, ehdotus vasta 10 hopean säästöstä).
-5. Repussa writin tilaustavarat saavat käärö-merkin, ja omien writtiesi tavarat hohtavat vaaleansinisenä.
-6. Rivin klikkaus hakee writin (vasen) tai tavaran (oikea) AH:sta. `?`-nappi avaa koko ohjeen.
+1. Open your profession window once, so the addon learns the materials of the writ recipes.
+2. Open the Auction House and press **Scan AH** (or the Writs button beside the AH).
+3. Tabs: Journeyman / Expert / Artisan. **Total** = writ + the cheaper way (buy the order item or its materials). Green row = the cheapest order. **Turn-in zone** and **Flight** show where the writ is delivered and how far the nearest flight master is.
+4. **Drop box** (at the bottom): drag a writ from your bags onto the slot → order item and material prices, turn-in, continent and a **sell or keep** check (5 % AH cut + deposit counted; a swap is suggested only from 10 silver saved).
+5. In your bags, writ order items get a scroll tag, and the order items of your own writs glow light blue.
+6. Clicking a row searches the writ (left) or the order item (right) on the AH. The `?` button opens the full help.
 
-### WaylaidCrates – halvin Merchant's Favor
+### WaylaidCrates – the cheapest Merchant's Favor
 
 ![WaylaidCrates](images/waylaidcrates.png)
 
-1. Avaa Auction House, valitse välilehti ja paina **Scan AH** (All = kaikki laatikot).
-2. **Per favor** = halvin täyttö / favor, kun laatikko on jo sinulla. **+crate / favor** = myös laatikon ostaminen AH:sta. Vihreä rivi = halvin favor, jota hahmosi voi käyttää.
-3. Favorin väri kertoo laatikon laadun (valkoinen 5/10/15, vihreä 10/20/30). **(craft)** = itse valmistaminen on halvempaa (avaa ammatti-ikkunat kerran).
-4. **Pudotuslaatikko**: raahaa laatikko repusta → kaikki täyttövaihtoehdot hintoineen ja myy vai pidä -vertailu.
-5. **Mine** näyttää vain repussasi olevat laatikot.
+1. Open the Auction House, pick a tab and press **Scan AH** (All = every crate).
+2. **Per favor** = cheapest fill / favor when you already have the crate. **+crate / favor** = buying the crate on the AH too. Green row = the cheapest favor your character can use.
+3. The favor number has the crate's quality colour (white 5/10/15, green 10/20/30). **(craft)** = crafting it yourself is cheaper (open your profession windows once).
+4. **Drop box**: drag a crate from your bags → every fill option with its price and a sell-or-keep check.
+5. **Mine** shows only the crates in your bags.
 
-### MarketHistory – hintahistoria, tooltip ja graafi
+### MarketHistory – price history, tooltip and graph
 
-Tallentaa WritPricen ja WaylaidCratesin skannaamat hinnat pysyvästi omaan tiedostoonsa.
-- Tavaroiden tooltipissa markkinahinta ja ero 3 / 7 / 30 päivän keskiarvoon (punainen + = kalliimpi kuin yleensä, vihreä − = halvempi).
-- **Graph**-nappi AH:n vieressä piirtää valitun tavaran hintakäyrän (raahaa tavara graafiin tai shift-klikkaa sitä).
-- `/mh` avaa historiaikkunan, kolikkokuvake minimapissa.
+Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
+- Item tooltips show the market price and its difference to the 3 / 7 / 30 day average (red + = dearer than usual, green − = cheaper).
+- The **Graph** button beside the AH draws the price curve of the selected item (drag an item onto the graph or shift-click it).
+- `/mh` opens the history window; coin icon on the minimap.
 
-### HerbPrice – yrttien ja malmien hinnat
+### HerbPrice – herb and ore prices
 
 <img src="images/herbprice.png" alt="HerbPrice" align="right" height="420">
 
-- Kapea ikkuna: yrtit kalleimmasta halvimpaan, hiiri rivin päällä näyttää nimen, hinnan lähteen ja missä yrtti kasvaa.
-- Vasemman yläkulman kuvake vaihtaa **yrtit / malmit**.
-- Näkymänappi: **All → This zone → Top 5 → Top 10** (oikea klikkaus takaisin).
-- Hinnat: oma AH-skannaus (skannausnappi näkyy AH:n ollessa auki) tai Auctionatorin viimeisin skannaus.
-- Rivin klikkaus hakee yrtin AH:sta.
+- A narrow window: herbs from the most expensive to the cheapest. Hover a row for the name, where the price comes from and where the herb grows.
+- The icon at the top left switches **herbs / ores**.
+- View button: **All → This zone → Top 5 → Top 10** (right click goes back).
+- Prices: your own AH scan (the scan button shows while the AH is open) or Auctionator's last scan.
+- Clicking a row searches the herb on the AH.
 
 <br clear="right">
 
-## Huomioita
+## Notes
 
-- Addonit on tehty WoW Foreverin clientille, eikä niitä ole testattu muilla versioilla.
-- Hinnat tulevat omista AH-skannauksistasi; Merchant's Favor -määrät perustuvat pelaajien raportteihin.
-- Palaute ja bugit: GitHubin **Issues**-välilehti.
+- The addons are made for the WoW Forever client and are not tested on other versions.
+- Prices come from your own AH scans; Merchant's Favor amounts are based on player reports.
+- Feedback and bugs: the **Issues** tab on GitHub.
