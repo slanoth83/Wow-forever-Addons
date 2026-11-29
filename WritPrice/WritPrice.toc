@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: WritPrice
+## Notes: Craftsman's Writ prices from the Auction House + cost of the order item / materials (WoW Forever)
+## Author: Slanoth83
+## Version: 0.4-forever
+## SavedVariables: WritPriceDB
+## OptionalDeps: QuestieDB, Questie
+
+WritPrice.lua
