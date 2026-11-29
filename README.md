@@ -4,12 +4,24 @@ Trading and price addons for **World of Warcraft: Forever** (client 1.60, interf
 
 ## Installation
 
-1. Download the addons: **Code → Download ZIP**.
-2. Unzip the file.
-3. Copy the addon folders you want (e.g. `WritPrice`, `WaylaidCrates` …) to
+Every addon has its own zip – download only the ones you want:
+
+| Addon | Download |
+|---|---|
+| WritPrice | [WritPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/WritPrice.zip) |
+| WaylaidCrates | [WaylaidCrates.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/WaylaidCrates.zip) |
+| MarketHistory | [MarketHistory.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/MarketHistory.zip) |
+| HerbPrice | [HerbPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/HerbPrice.zip) |
+
+1. Click the zip link – the download starts.
+2. Open the zip and drag the addon folder inside it (e.g. `WritPrice`) to
    `World of Warcraft\_forever_\Interface\AddOns\`
-   The folder name must match the name of the `.toc` file inside it.
-4. Restart the game and check in the character screen's **AddOns** list that the addons are enabled.
+   The result must be `AddOns\WritPrice\WritPrice.toc` – not `AddOns\WritPrice\WritPrice\…`
+   (Windows "Extract All" adds an extra folder; if it does, move the inner folder up one level).
+3. Restart the game and check in the character screen's **AddOns** list that the addon is enabled.
+
+All addons at once: **Code → Download ZIP**, unzip, and copy the addon folders from inside
+`Wow-forever-Addons-main` to the AddOns folder (not the `Wow-forever-Addons-main` folder itself).
 
 Every addon has a `?` button or a command that shows its help.
 
@@ -71,6 +83,7 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 Every update is listed here, newest first.
 
 ### 2026-11-29
+- **Separate downloads**: every addon has its own zip (`downloads/`), linked under Installation.
 - **Repository created** with WritPrice, WaylaidCrates, MarketHistory and HerbPrice, README with screenshots and usage (English).
 - **WritPrice 0.5**
   - Every item that a Craftsman's Writ asks for now **glows light blue and gets a scroll tag** in your bags, so you see at once when you loot one (before: only the items of your own writs glowed).
