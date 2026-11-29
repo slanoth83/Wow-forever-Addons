@@ -86,6 +86,7 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 Every update is listed here, newest first.
 
 ### 2026-11-29
+- README: new WritPrice screenshot with the Today column.
 - **WritPrice 0.6** – new **Today** column: a ✓ when this character has turned that writ quest in since the daily reset (also uses the game's quest-completed flag). The row tooltip says "Today: turned in today" or "not done yet".
 - **Separate downloads**: every addon has its own zip (`downloads/`), linked under Installation.
 - README: screenshot of a writ order item glowing in the bags.
