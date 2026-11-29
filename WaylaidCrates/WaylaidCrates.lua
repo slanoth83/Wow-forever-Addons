@@ -1079,6 +1079,7 @@ local function createUI()
     "#Getting started",
     "1. (Optional) open your profession windows once (smelting, tailoring, leatherworking, engineering). Then bars, bolts, cured hides and parts are also priced as \"craft it yourself\".",
     "2. Open the Auction House, pick a tab and press Scan AH (or right click the Crates button or the minimap icon). The All tab scans every crate and takes longer.",
+    "   Or run Auctionator's Full Scan: the crate and material prices are taken from it too (/crate ator = on / off).",
     "#The list",
     "Cheapest fill = the cheapest of the crate's fill options.",
     "Per favor = fill cost / Merchant's Favor (you already have the crate).",
@@ -1108,6 +1109,7 @@ local function createUI()
     "/crate minprofit 10 – smallest saving (silver) that suggests a swap",
     "/crate lock | unlock – lock the window      /crate minimap | minimaplock – hide / lock the icon",
     "/crate auto – open the window together with the AH on / off",
+    "/crate ator – take prices from Auctionator's Full Scan on / off (default on)",
     "/crate reset – clear prices      /crate debug – debug messages",
   }
   local function showHelp(self)
@@ -1766,6 +1768,107 @@ function openDocked()
   frame:Show()
 end
 
+-- items WaylaidCrates needs a price for: the crates, their fill items and the materials of known recipes
+local function atorWanted()
+  local want = {}
+  for _, c in ipairs(CRATES) do
+    want[c.full:lower()] = true
+    for _, o in ipairs(c.opts) do want[o[1]:lower()] = true end
+  end
+  for k, r in pairs(WaylaidCratesDB.recipes) do
+    want[k] = true
+    for _, rg in ipairs(r.reagents or {}) do
+      rg.name = rg.name or itemNameByID(rg.id)
+      if rg.name then want[rg.name:lower()] = true end
+    end
+  end
+  return want
+end
+local function atorExtra(name) return false end
+local function atorAfter(seen)
+  for _, s in pairs(seen) do
+    if s.n:find("^Waylaid Crate") then noteQuality(s.n, s.id) end
+  end
+end
+
+-- ================= AUCTIONATOR FULL SCAN =================
+-- When Auctionator processes a scan (its Full Scan, or its other AH scans) the prices of the
+-- items this addon needs are taken from it too, so you don't have to scan twice.
+-- A big scan (300+ items) counts as a full AH: items not in it are then marked "not listed".
+-- /crate ator = on / off.
+local atorHooked = false
+
+local function atorName(id)
+  local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+  if not n and GetItemInfoC then n = GetItemInfoC(id) end
+  return n
+end
+
+local function fromAuctionator(itemIndexes, isRetry)
+  local db = WaylaidCratesDB
+  if not db or db.noAtor or type(itemIndexes) ~= "table" then return end
+  if scanning then return end -- our own scan is running
+  local want = atorWanted()
+  local seen, unresolved, keys = {}, {}, 0
+  for dbKey, info in pairs(itemIndexes) do
+    local id = type(dbKey) == "string" and tonumber(dbKey:match("^(%d+)$")) or (type(dbKey) == "number" and dbKey)
+    if id and type(info) == "table" and info[1] then
+      keys = keys + 1
+      local name = atorName(id)
+      if not name then
+        unresolved[#unresolved + 1] = id
+      else
+        local k = name:lower()
+        if want[k] or atorExtra(name) then
+          local minP, avail = nil, 0
+          for _, e in ipairs(info) do
+            avail = avail + (tonumber(e.available) or 0)
+            if e.price and e.price > 0 and (not minP or e.price < minP) then minP = e.price end
+          end
+          if minP then
+            local s = seen[k]
+            if not s or minP < s.p then seen[k] = { p = minP, n = name, id = id, a = avail } end
+          end
+        end
+      end
+    end
+  end
+  -- names not loaded yet: ask for them and try once more
+  if #unresolved > 0 and not isRetry then
+    for _, id in ipairs(unresolved) do requestItem(id) end
+    C_Timer.After(3, function() pcall(fromAuctionator, itemIndexes, true) end)
+    return
+  end
+  local full = keys >= 300 and #unresolved == 0
+  local now, n = time(), 0
+  for k in pairs(want) do
+    local s = seen[k]
+    if s then
+      db.prices[k] = { p = s.p, t = now, n = s.n }
+      n = n + 1
+    elseif full then
+      db.prices[k] = nil -- not listed right now
+    end
+  end
+  atorAfter(seen, full, now)
+  if full then
+    db.lastScan = now
+    print_("|cff00ff00WaylaidCrates:|r prices from Auctionator's scan – " .. n .. " items.")
+  end
+  if rebuild and frame and frame:IsShown() then rebuild() end
+end
+
+local function hookAuctionator()
+  if atorHooked then return end
+  local d = Auctionator and Auctionator.Database
+  if not (d and d.ProcessScan and hooksecurefunc) then return end
+  atorHooked = true
+  hooksecurefunc(d, "ProcessScan", function(_, itemIndexes)
+    local ok, err = pcall(fromAuctionator, itemIndexes)
+    if not ok then dbg("Auctionator: " .. tostring(err)) end
+  end)
+end
+
 -- ================= EVENTS =================
 local f = CreateFrame("Frame")
 local function reg(e) pcall(f.RegisterEvent, f, e) end
@@ -1795,12 +1898,14 @@ f:SetScript("OnEvent", function(_, event)
     initDB()
     createUI()
     createMinimapButton()
+    C_Timer.After(2, function() pcall(hookAuctionator) end)
     print_("|cff00ff00WaylaidCrates loaded|r – /crate for commands")
     return
   end
   if not WaylaidCratesDB then return end
 
   if event == "AUCTION_HOUSE_SHOW" then
+    pcall(hookAuctionator)
     ahOpen = true
     if C_AuctionHouse and C_AuctionHouse.SendBrowseQuery then backend = "modern"
     elseif QueryAuctionItems then backend = "legacy" else backend = nil end
@@ -1899,6 +2004,9 @@ SlashCmdList["WAYLAIDCRATES"] = function(cmd)
     if v then DROP.db().minProfit = v * 100 end
     print_("|cffffff00WaylaidCrates: a swap is suggested from " .. money(minProfit()) .. " saved. (/crate minprofit <silver>)|r")
     rebuild()
+  elseif lower == "ator" then
+    WaylaidCratesDB.noAtor = not WaylaidCratesDB.noAtor or nil
+    print_("|cffffff00WaylaidCrates: prices from Auctionator's scans " .. (WaylaidCratesDB.noAtor and "off" or "on") .. ".|r")
   elseif lower == "debug" then
     WaylaidCratesDB.debug = not WaylaidCratesDB.debug
     print_("|cffffff00WaylaidCrates debug: " .. (WaylaidCratesDB.debug and "on" or "off") .. "|r")

@@ -43,7 +43,7 @@ WritPrice, WaylaidCrates and MarketHistory work best together, but each addon al
 ![WritPrice](images/writprice.png)
 
 1. Open your profession window once, so the addon learns the materials of the writ recipes.
-2. Open the Auction House and press **Scan AH** (or the Writs button beside the AH).
+2. Open the Auction House and press **Scan AH** (or the Writs button beside the AH) – or run **Auctionator's Full Scan**: the writs and prices are taken from it too (`/writ ator` = on / off).
 3. Tabs: Journeyman / Expert / Artisan. **Total** = writ + the cheaper way (buy the order item or its materials). Green row = the cheapest order. **Turn-in zone** and **Flight** show where the writ is delivered and how far the nearest flight master is. **Today** shows a ✓ when this character has already turned that writ in since the daily reset.
 4. **Drop box** (at the bottom): drag a writ from your bags onto the slot → order item and material prices, turn-in, continent and a **sell or keep** check (5 % AH cut + deposit counted; a swap is suggested only from 10 silver saved).
 5. In your bags, every item that a Craftsman's Writ asks for glows light blue and gets a scroll tag, so you see at once when you loot one. Its tooltip shows the writ's tier, turn-in and whether you have that writ.
@@ -56,7 +56,7 @@ WritPrice, WaylaidCrates and MarketHistory work best together, but each addon al
 
 ![WaylaidCrates](images/waylaidcrates.png)
 
-1. Open the Auction House, pick a tab and press **Scan AH** (All = every crate).
+1. Open the Auction House, pick a tab and press **Scan AH** (All = every crate) – or run **Auctionator's Full Scan**: crate and material prices are taken from it too (`/crate ator` = on / off).
 2. **Per favor** = cheapest fill / favor when you already have the crate. **+crate / favor** = buying the crate on the AH too. Green row = the cheapest favor your character can use.
 3. The favor number has the crate's quality colour (white 5/10/15, green 10/20/30). **(craft)** = crafting it yourself is cheaper (open your profession windows once).
 4. **Drop box**: drag a crate from your bags → every fill option with its price and a sell-or-keep check.
@@ -87,6 +87,7 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 Every update is listed here, newest first.
 
 ### 2026-11-29
+- **WritPrice 0.7 / WaylaidCrates 0.3** – prices from **Auctionator's Full Scan**: when Auctionator finishes a scan, the writs, order items, crates and materials get their prices from it (no need to scan twice). New `/writ ator` and `/crate ator` (on / off).
 - **MarketHistory 0.3.1** – fix: Lua error when opening the Auction House ("attempt to call a nil value").
 - **MarketHistory 0.3** – saves **Auctionator's Full Scan** (and Auctionator's other AH scans): lowest price and amount of every item go into the permanent history, so tooltips and the graph have data for every item on the AH. New `/mh fullscan` (on / off).
 - README: new WritPrice screenshot with the Today column.
