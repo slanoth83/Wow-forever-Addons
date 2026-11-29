@@ -466,6 +466,56 @@ local function continentText(zone, cust)
   return c and CONTINENT_TEXT[c] or "|cff808080?|r", c
 end
 
+-- ================= DONE TODAY =================
+-- Which writ quests this character has turned in since the last daily reset. Saved per character
+-- when you turn a writ in (WritPriceDB.done), plus the game's own "quest completed" flag.
+local questToCrafted
+local function questCrafted(questID)
+  if not questID then return nil end
+  if not questToCrafted then
+    questToCrafted = {}
+    for _, e in pairs(KNOWN) do if e.quest then questToCrafted[e.quest] = e.name end end
+  end
+  if questToCrafted[questID] then return questToCrafted[questID] end
+  for _, l in pairs(WritPriceDB.learned or {}) do
+    if l.quest == questID then return l.name end
+  end
+end
+
+local function charKey()
+  return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
+end
+
+-- time of the last daily reset (the game's daily quest reset; local midnight if unknown)
+local function lastDailyReset()
+  local left = (C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and C_DateAndTime.GetSecondsUntilDailyReset())
+    or (GetQuestResetTime and GetQuestResetTime())
+  if type(left) == "number" and left > 0 and left <= 86400 then return time() + left - 86400 end
+  local t = date("*t")
+  t.hour, t.min, t.sec = 0, 0, 0
+  return time(t)
+end
+
+local function markDone(crafted)
+  if not crafted then return end
+  WritPriceDB.done = WritPriceDB.done or {}
+  local k = charKey()
+  WritPriceDB.done[k] = WritPriceDB.done[k] or {}
+  WritPriceDB.done[k][crafted:lower()] = time()
+end
+
+-- returns doneToday (turned in since the reset), flagged (the game says the quest is completed)
+local function doneState(crafted, questID)
+  local flagged = false
+  if questID and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
+    local ok, v = pcall(C_QuestLog.IsQuestFlaggedCompleted, questID)
+    flagged = ok and v == true
+  end
+  local mine = WritPriceDB.done and WritPriceDB.done[charKey()]
+  local t = mine and mine[crafted:lower()]
+  return (t and t >= lastDailyReset()) or false, flagged
+end
+
 -- ================= PRICING =================
 local function infoFor(crafted, itemID)
   local k = crafted:lower()
@@ -547,6 +597,11 @@ local function computeRow(w)
   elseif row.craftCost then row.best, row.how = row.craftCost, "craft" end
 
   row.total = row.best and (w.p + row.best)
+
+  local kn = KNOWN[w.crafted:lower()]
+  local lr = WritPriceDB.learned and WritPriceDB.learned[w.crafted:lower()]
+  row.quest = (kn and kn.quest) or (lr and lr.quest)
+  row.doneToday, row.doneFlag = doneState(w.crafted, row.quest)
   return row
 end
 
@@ -1050,6 +1105,7 @@ local COLS = {
   { key = "total", title = "Total",       w = 100, justify = "RIGHT" },
   { key = "zone",  title = "Turn-in zone", w = 140, justify = "LEFT", pad = 10 },
   { key = "fp",    title = "Flight",      w = 44,  justify = "LEFT" },
+  { key = "done",  title = "Today",       w = 40,  justify = "CENTER" },
 }
 local FRAME_W = 12 * 2 + 8
 for _, c in ipairs(COLS) do FRAME_W = FRAME_W + c.w + 4 + (c.pad or 0) end
@@ -1060,6 +1116,13 @@ local function showTooltip(owner, row)
   GameTooltip:AddDoubleLine("Tier", "|c" .. TIER_COLOR[row.tier] .. row.tier .. "|r" .. (row.guessed and " (guess)" or ""), 1, 1, 1)
   GameTooltip:AddDoubleLine("Profession", row.prof, 1, 1, 1, 1, 1, 1)
   GameTooltip:AddDoubleLine("Deliver to", row.zone, 1, 1, 1, 1, 1, 1)
+  if row.doneToday then
+    GameTooltip:AddDoubleLine("Today", "|cff00ff00turned in today (this character)|r", 1, 1, 1)
+  elseif row.doneFlag then
+    GameTooltip:AddDoubleLine("Today", "|cff00ff00completed (the game's quest flag)|r", 1, 1, 1)
+  else
+    GameTooltip:AddDoubleLine("Today", "|cff808080not done yet|r", 1, 1, 1)
+  end
   GameTooltip:AddDoubleLine("Continent", (continentText(row.zone, row.cust)), 1, 1, 1, 1, 1, 1)
   if row.fp then
     local cls, col = fpClass(row.fp.dist)
@@ -1198,6 +1261,7 @@ local function renderList()
       r.cells.zone:SetText(zoneTxt)
       local cls, col = fpClass(row.fpDist)
       r.cells.fp:SetText(cls and ("|c" .. col .. cls .. "|r") or "|cff808080-|r")
+      r.cells.done:SetText((row.doneToday or row.doneFlag) and "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" or "|cff808080-|r")
       r.cells.writ:SetText(money(row.w.p))
       local itemTxt = money(row.itemCost)
       local craftTxt = money(row.craftCost) .. (row.craftEst and "|cff808080~|r" or "")
@@ -1348,6 +1412,7 @@ local function createUI()
     "|cff00ff00Green row (»)|r = cheapest order in the tab.   (?) after a name = the tier is a guess.",
     "Turn-in zone = where the writ is delivered (grey ? = customer not known yet; it is saved when you turn the writ in).",
     "Flight = customer to the nearest flight master of your faction: |cff40ff40Close|r / |cffffd040Med|r / |cffff5050Far|r (limits: /writ fp).",
+    "Today = |TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t when this character has turned that writ in since the daily reset (or the game marks the quest completed).",
     "Sort: Prof, Total, Zone or Flight. Click again to reverse.",
     "Hover a row: materials, customer, continent and the cheapest way.",
     "Left click a row: search the writ on the AH.  Right click: search the order item.  Shift + click: name into chat.",
@@ -2445,6 +2510,16 @@ f:SetScript("OnEvent", function(_, event, ...)
     pcall(captureComplete)
   elseif event == "QUEST_TURNED_IN" then
     local questID = ...
+    -- remember the writ as done today (before captureTurnedIn clears the quest window data)
+    pcall(function()
+      local crafted = (completing and completing.crafted)
+        or questCrafted(questID)
+        or (C_QuestLog and C_QuestLog.GetTitleForQuestID and writQuestCrafted(C_QuestLog.GetTitleForQuestID(questID)))
+      if crafted then
+        markDone(crafted)
+        if rebuild and frame and frame:IsShown() then rebuild() end
+      end
+    end)
     pcall(captureTurnedIn, questID)
   elseif event == "GET_ITEM_INFO_RECEIVED" then
     if frame and frame:IsShown() and not itemInfoPending then
