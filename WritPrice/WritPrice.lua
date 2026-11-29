@@ -2208,29 +2208,47 @@ local function rebuildOrders()
   end
 end
 
+-- light blue frame (like a daily quest) drawn with plain colour textures, so it doesn't
+-- depend on any game art file; it pulses slowly
+local GLOW_R, GLOW_G, GLOW_B = 0.3, 0.78, 1
 local function setGlow(button, on)
   if on then
-    if not button.wpGlow then
-      local g = button:CreateTexture(nil, "OVERLAY", nil, 7)
-      g:SetTexture("Interface\\Buttons\\UI-ActionButton-Border")
-      g:SetBlendMode("ADD")
-      g:SetVertexColor(0.3, 0.78, 1, 1) -- light blue, like a daily quest
-      g:SetPoint("CENTER")
-      local w = button:GetWidth() or 37
-      g:SetSize(w * 1.85, w * 1.85)
+    local g = button.wpGlow
+    if not g then
+      g = CreateFrame("Frame", nil, button)
+      g:SetAllPoints(button)
+      g:SetFrameLevel((button:GetFrameLevel() or 1) + 6)
+      g:EnableMouse(false)
+      local edge = 3
+      local function bar(p1, p2, w, h)
+        local t = g:CreateTexture(nil, "OVERLAY")
+        t:SetColorTexture(GLOW_R, GLOW_G, GLOW_B, 1)
+        t:SetPoint(p1, g, p1)
+        t:SetPoint(p2, g, p2)
+        if w then t:SetWidth(w) end
+        if h then t:SetHeight(h) end
+      end
+      bar("TOPLEFT", "TOPRIGHT", nil, edge)
+      bar("BOTTOMLEFT", "BOTTOMRIGHT", nil, edge)
+      bar("TOPLEFT", "BOTTOMLEFT", edge, nil)
+      bar("TOPRIGHT", "BOTTOMRIGHT", edge, nil)
+      local fill = g:CreateTexture(nil, "ARTWORK")
+      fill:SetAllPoints(g)
+      fill:SetColorTexture(GLOW_R, GLOW_G, GLOW_B, 0.22)
       local ag = g:CreateAnimationGroup()
       ag:SetLooping("BOUNCE")
       local a = ag:CreateAnimation("Alpha")
       a:SetFromAlpha(1)
       a:SetToAlpha(0.35)
       a:SetDuration(0.7)
-      button.wpGlow, button.wpGlowAnim = g, ag
+      g.anim = ag
+      button.wpGlow = g
     end
-    button.wpGlow:Show()
-    if not button.wpGlowAnim:IsPlaying() then button.wpGlowAnim:Play() end
+    g:Show()
+    if not g.anim:IsPlaying() then g.anim:Play() end
     glowButtons[button] = true
   elseif button.wpGlow then
-    button.wpGlowAnim:Stop()
+    button.wpGlow.anim:Stop()
     button.wpGlow:Hide()
     glowButtons[button] = nil
   end
@@ -2261,7 +2279,9 @@ local function forEachBagButton(fn)
   end
 end
 
+local glowStats = { buttons = 0, glowing = 0, tagged = 0 }
 local function refreshGlow()
+  glowStats.buttons, glowStats.glowing, glowStats.tagged = 0, 0, 0
   for button in pairs(glowButtons) do setGlow(button, false) end
   for button in pairs(tagButtons) do setTag(button, false) end
   if not WritPriceDB then return end
@@ -2271,9 +2291,10 @@ local function refreshGlow()
   forEachBagButton(function(button, bag, slot)
     local link = bagLink(bag, slot)
     local n = link and link:match("%[(.-)%]")
+    glowStats.buttons = glowStats.buttons + 1
     if not n then return end
-    if glow and orders[n:lower()] then setGlow(button, true) end
-    if tag and writOrderName(n) then setTag(button, true) end
+    if glow and orders[n:lower()] then setGlow(button, true); glowStats.glowing = glowStats.glowing + 1 end
+    if tag and writOrderName(n) then setTag(button, true); glowStats.tagged = glowStats.tagged + 1 end
   end)
 end
 
@@ -2476,6 +2497,22 @@ SlashCmdList["WRITPRICE"] = function(cmd)
     WritPriceDB.noTag = not WritPriceDB.noTag or nil
     print_("|cffffff00WritPrice: writ tag on order items in your bags " .. (WritPriceDB.noTag and "off" or "on") .. ".|r")
     refreshGlowSoon()
+  elseif lower == "glow debug" then
+    pcall(refreshGlow)
+    local names = {}
+    for _, o in pairs(orders) do names[#names + 1] = o.name .. " (" .. o.writ .. ")" end
+    table.sort(names)
+    print_("|cffffff00WritPrice glow:|r your writs: " .. (#names > 0 and table.concat(names, ", ") or "none found (bags + quest log)"))
+    print_(string.format("|cffffff00WritPrice glow:|r %d bag slots seen (open your bags first), %d glowing, %d tagged.%s",
+      glowStats.buttons, glowStats.glowing, glowStats.tagged, WritPriceDB.noGlow and "  Glow is OFF (/writ glow)." or ""))
+    if C_QuestLog and C_QuestLog.GetNumQuestLogEntries and C_QuestLog.GetInfo then
+      for i = 1, C_QuestLog.GetNumQuestLogEntries() do
+        local info = C_QuestLog.GetInfo(i)
+        if info and not info.isHeader and info.title and info.title:lower():find("writ") then
+          print_("|cff808080  quest log: " .. info.title .. "|r")
+        end
+      end
+    end
   elseif lower == "glow" then
     WritPriceDB.noGlow = not WritPriceDB.noGlow or nil
     print_("|cffffff00WritPrice: light blue glow on order items of your own writs " .. (WritPriceDB.noGlow and "off" or "on") .. ".|r")
