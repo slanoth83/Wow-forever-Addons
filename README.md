@@ -87,6 +87,7 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 Every update is listed here, newest first.
 
 ### 2026-11-29
+- **MarketHistory 0.3.1** – fix: Lua error when opening the Auction House ("attempt to call a nil value").
 - **MarketHistory 0.3** – saves **Auctionator's Full Scan** (and Auctionator's other AH scans): lowest price and amount of every item go into the permanent history, so tooltips and the graph have data for every item on the AH. New `/mh fullscan` (on / off).
 - README: new WritPrice screenshot with the Today column.
 - **WritPrice 0.6** – new **Today** column: a ✓ when this character has turned that writ quest in since the daily reset (also uses the game's quest-completed flag). The row tooltip says "Today: turned in today" or "not done yet".

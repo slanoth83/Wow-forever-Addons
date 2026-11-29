@@ -2,7 +2,7 @@
 ## Title: MarketHistory
 ## Notes: Permanent Auction House price history from WritPrice / WaylaidCrates / Auctionator scans (WoW Forever)
 ## Author: Slanoth83
-## Version: 0.3-forever
+## Version: 0.3.1-forever
 ## SavedVariables: MarketHistoryDB
 
 MarketHistory.lua

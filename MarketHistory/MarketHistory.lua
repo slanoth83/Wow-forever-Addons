@@ -1022,6 +1022,7 @@ local function createGraphButton()
   graphBtn:Hide()
 end
 
+local hookAuctionator -- defined below (AUCTIONATOR SCANS)
 local ahHooked = false
 local gev = CreateFrame("Frame")
 gev:RegisterEvent("AUCTION_HOUSE_SHOW")
@@ -1125,7 +1126,7 @@ local function saveAuctionatorScan(itemIndexes)
   atorJob = C_Timer.NewTicker(0, step)
 end
 
-local function hookAuctionator()
+function hookAuctionator()
   if atorHooked then return end
   local d = Auctionator and Auctionator.Database
   if not (d and d.ProcessScan and hooksecurefunc) then return end
