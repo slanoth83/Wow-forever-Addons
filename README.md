@@ -66,6 +66,29 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 
 <br clear="right">
 
+## Changelog
+
+Every update is listed here, newest first.
+
+### 2026-11-29
+- **Repository created** with WritPrice, WaylaidCrates, MarketHistory and HerbPrice, README with screenshots and usage (English).
+- **WritPrice 0.5**
+  - Every item that a Craftsman's Writ asks for now **glows light blue and gets a scroll tag** in your bags, so you see at once when you loot one (before: only the items of your own writs glowed).
+  - The glow is drawn with plain textures (it didn't show on the Forever client); new `/writ glow debug`.
+  - Writ tooltip and drop box show the **continent** of the turn-in (Kalimdor / Eastern Kingdoms).
+  - Item tooltip of order items: tier, profession, turn-in, continent, "You have this writ" or the writ's AH price.
+  - The `?` button opens a scrollable **help window** (help rewritten and checked against the code).
+- **WaylaidCrates 0.2** – scrollable help window, help rewritten.
+- **MarketHistory 0.2** – `?` help buttons in the history window and the price graph.
+
+### 2026-11-28
+- **WritPrice / WaylaidCrates**: **drop box** under the window – drag a writ or crate from your bags to see its material prices; every line searches the AH.
+- **Sell or keep** check in the drop box: selling yours (5 % AH cut + deposit counted) and buying another is suggested only from 10 silver saved (`/writ ah`, `/writ minprofit`, same for `/crate`).
+- **MarketHistory 0.1**: permanent price history of every scan, market price ±% (3 / 7 / 30 days) in item tooltips (Auctionator as fallback), history window, minimap icon, **price graph** with the Graph button beside the AH (drag, shift-click or click an item to graph it).
+
+### 2026-11-25
+- **WaylaidCrates 0.1**: cheapest gold per Merchant's Favor for every Waylaid Crate, all fill options, crafting from your own recipes, favor by crate quality (white / green), Artisan crates hidden until they are in the game.
+
 ## Notes
 
 - The addons are made for the WoW Forever client and are not tested on other versions.
