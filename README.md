@@ -31,7 +31,7 @@ Every addon has a `?` button or a command that shows its help.
 |---|---|---|
 | **WritPrice** | Scans the AH for every Craftsman's Writ and shows which order is the cheapest to complete (writ + order item or its materials). Turn-in zone, continent, flight distance, a drop box for your own writ, sell-or-keep check, a glow and a tag on every writ order item in your bags. | `/writ` |
 | **WaylaidCrates** | Which Waylaid Crate gives Merchant's Favor for the least gold. Every fill option, crafting it yourself, a drop box and a sell-or-keep check. | `/crate` |
-| **MarketHistory** | Keeps the prices that WritPrice and WaylaidCrates scan for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
+| **MarketHistory** | Keeps the prices that WritPrice, WaylaidCrates and Auctionator's Full Scan see for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
 | **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. | `/hp` |
 
 WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own.
@@ -65,6 +65,7 @@ WritPrice, WaylaidCrates and MarketHistory work best together, but each addon al
 ### MarketHistory – price history, tooltip and graph
 
 Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
+- **Auctionator Full Scan** is saved too (if Auctionator is installed): the lowest price and the amount of every item, kept for good. `/mh fullscan` turns it on / off.
 - Item tooltips show the market price and its difference to the 3 / 7 / 30 day average (red + = dearer than usual, green − = cheaper).
 - The **Graph** button beside the AH draws the price curve of the selected item (drag an item onto the graph or shift-click it).
 - `/mh` opens the history window; coin icon on the minimap.
@@ -86,6 +87,7 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 Every update is listed here, newest first.
 
 ### 2026-11-29
+- **MarketHistory 0.3** – saves **Auctionator's Full Scan** (and Auctionator's other AH scans): lowest price and amount of every item go into the permanent history, so tooltips and the graph have data for every item on the AH. New `/mh fullscan` (on / off).
 - README: new WritPrice screenshot with the Today column.
 - **WritPrice 0.6** – new **Today** column: a ✓ when this character has turned that writ quest in since the daily reset (also uses the game's quest-completed flag). The row tooltip says "Today: turned in today" or "not done yet".
 - **Separate downloads**: every addon has its own zip (`downloads/`), linked under Installation.

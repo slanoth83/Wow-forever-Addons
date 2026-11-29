@@ -25,7 +25,8 @@
 --   MarketHistory.Mean(name, days)          -> average of the daily lows of the last <days> days with data
 --   MarketHistory.PeriodAvg(name, n)        -> average of the daily lows of the last <n> calendar days
 -- Graph: a Graph button under the Writs / Crates buttons beside the AH draws the price curve.
--- Commands: /mh  (show | graph | status | tooltip | minimap | minimaplock | <item name>)
+-- Auctionator: every scan Auctionator processes (Full Scan too) is copied in (/mh fullscan = on / off).
+-- Commands: /mh  (show | graph | status | tooltip | minimap | minimaplock | fullscan | <item name>)
 
 local ADDON_NAME = ...
 local DEDUPE = 600 -- seconds: raw observations closer than this replace each other
@@ -413,6 +414,7 @@ local function createWindow()
   close:SetPoint("TOPRIGHT", -2, -2)
   addHelpButton(win, close, "Market History – help", {
     "Every price that WritPrice and WaylaidCrates scan is saved here for good (own file, never cleared).",
+    "Auctionator's Full Scan (and its other AH scans) is saved too: the lowest price and the amount of every item. /mh fullscan = on / off.",
     "#This window",
     "Type an item name and press Enter, or shift-click an item while the window is open.",
     "Shows the market price (last price seen), the 3 / 7 / 30 day averages with % difference and the last 14 days: low, average, high and amount available.",
@@ -424,6 +426,7 @@ local function createWindow()
     "/mh – window   /mh Item Name – show an item   /mh graph – price graph",
     "/mh status – totals   /mh tooltip – tooltip prices on / off",
     "/mh minimap | minimaplock – hide / lock the icon",
+    "/mh fullscan – save Auctionator's scans on / off",
   })
 
   searchBox = CreateFrame("EditBox", "MarketHistorySearchBox", win, "InputBoxTemplate")
@@ -1026,6 +1029,7 @@ gev:RegisterEvent("AUCTION_HOUSE_CLOSED")
 gev:SetScript("OnEvent", function(_, event)
   if not MarketHistoryDB then return end
   if event == "AUCTION_HOUSE_SHOW" then
+    hookAuctionator()
     createGraphButton()
     -- clicking an item in the AH list selects it for the graph (hooked once)
     if not ahHooked then
@@ -1058,6 +1062,80 @@ gev:SetScript("OnEvent", function(_, event)
   end
 end)
 
+-- ================= AUCTIONATOR SCANS =================
+-- Every price list Auctionator processes (its full scan and its other AH scans) is copied here,
+-- so those prices are kept for good too (Auctionator keeps only one low per day and prunes old
+-- days). /mh fullscan = on / off.
+local atorHooked = false
+local atorJob -- running copy
+
+local function atorNameOf(id)
+  local n = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(id)
+  if not n and GetItemInfo then n = GetItemInfo(id) end
+  return n
+end
+
+local function saveAuctionatorScan(itemIndexes)
+  if MarketHistoryDB.noFullScan or type(itemIndexes) ~= "table" then return end
+  -- take the plain item keys ("12345"); gear also has "g:id:ilvl" keys for the same item
+  local list = {}
+  for dbKey, info in pairs(itemIndexes) do
+    local id = type(dbKey) == "string" and tonumber(dbKey:match("^(%d+)$")) or (type(dbKey) == "number" and dbKey)
+    if id and type(info) == "table" and info[1] then
+      local minP, avail = nil, 0
+      for _, e in ipairs(info) do
+        avail = avail + (tonumber(e.available) or 0)
+        if e.price and e.price > 0 and (not minP or e.price < minP) then minP = e.price end
+      end
+      if minP then list[#list + 1] = { id, minP, avail } end
+    end
+  end
+  if #list == 0 then return end
+  local total = #list
+  local i, saved, retry, tries = 1, 0, {}, 0
+  if atorJob then atorJob:Cancel() end
+  local function step(t)
+    for _ = 1, 250 do
+      local e = list[i]
+      if not e then break end
+      local name = atorNameOf(e[1])
+      if name then
+        MH.Record(name, e[1], e[2], e[3], "Auctionator")
+        saved = saved + 1
+      else
+        if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, e[1]) end
+        retry[#retry + 1] = e
+      end
+      i = i + 1
+    end
+    if list[i] then return end
+    t:Cancel()
+    atorJob = nil
+    -- names that were not loaded yet: try again in a moment (twice)
+    if #retry > 0 and tries < 2 then
+      tries = tries + 1
+      list, retry, i = retry, {}, 1
+      C_Timer.After(3, function() atorJob = C_Timer.NewTicker(0, step) end)
+      return
+    end
+    if total < 100 and not MarketHistoryDB.debug then return end -- small scans: no chat line
+    print_(string.format("|cff00ff00MarketHistory:|r saved %d prices from Auctionator's scan%s.", saved,
+      #retry > 0 and (" (" .. #retry .. " items without a name skipped)") or ""))
+  end
+  atorJob = C_Timer.NewTicker(0, step)
+end
+
+local function hookAuctionator()
+  if atorHooked then return end
+  local d = Auctionator and Auctionator.Database
+  if not (d and d.ProcessScan and hooksecurefunc) then return end
+  atorHooked = true
+  hooksecurefunc(d, "ProcessScan", function(_, itemIndexes)
+    local ok, err = pcall(saveAuctionatorScan, itemIndexes)
+    if not ok and MarketHistoryDB.debug then print_("MarketHistory Auctionator: " .. tostring(err)) end
+  end)
+end
+
 -- ================= COMMANDS =================
 SLASH_MARKETHISTORY1 = "/mh"
 SLASH_MARKETHISTORY2 = "/markethistory"
@@ -1083,6 +1161,9 @@ SlashCmdList["MARKETHISTORY"] = function(cmd)
   elseif lower == "minimaplock" then
     MarketHistoryDB.minimapLocked = not MarketHistoryDB.minimapLocked or nil
     print_("|cffffff00MarketHistory: minimap icon " .. (MarketHistoryDB.minimapLocked and "locked" or "unlocked") .. ".|r")
+  elseif lower == "fullscan" then
+    MarketHistoryDB.noFullScan = not MarketHistoryDB.noFullScan or nil
+    print_("|cffffff00MarketHistory: save Auctionator's scans " .. (MarketHistoryDB.noFullScan and "off" or "on") .. ".|r")
   elseif lower == "debug" then
     MarketHistoryDB.debug = not MarketHistoryDB.debug or nil
     print_("|cffffff00MarketHistory debug: " .. (MarketHistoryDB.debug and "on" or "off") .. "|r")
@@ -1102,4 +1183,5 @@ f:SetScript("OnEvent", function()
   createMinimapButton()
   -- the other addons' saved prices are loaded by now; copy them in a moment later
   C_Timer.After(3, function() pcall(importKnown) end)
+  pcall(hookAuctionator)
 end)
