@@ -47,6 +47,9 @@ WritPrice, WaylaidCrates and MarketHistory work best together, but each addon al
 3. Tabs: Journeyman / Expert / Artisan. **Total** = writ + the cheaper way (buy the order item or its materials). Green row = the cheapest order. **Turn-in zone** and **Flight** show where the writ is delivered and how far the nearest flight master is.
 4. **Drop box** (at the bottom): drag a writ from your bags onto the slot → order item and material prices, turn-in, continent and a **sell or keep** check (5 % AH cut + deposit counted; a swap is suggested only from 10 silver saved).
 5. In your bags, every item that a Craftsman's Writ asks for glows light blue and gets a scroll tag, so you see at once when you loot one. Its tooltip shows the writ's tier, turn-in and whether you have that writ.
+
+   <img src="images/writ-glow.png" alt="Writ order item glowing in the bags" width="160">
+
 6. Clicking a row searches the writ (left) or the order item (right) on the AH. The `?` button opens the full help.
 
 ### WaylaidCrates – the cheapest Merchant's Favor
@@ -84,6 +87,7 @@ Every update is listed here, newest first.
 
 ### 2026-11-29
 - **Separate downloads**: every addon has its own zip (`downloads/`), linked under Installation.
+- README: screenshot of a writ order item glowing in the bags.
 - **Repository created** with WritPrice, WaylaidCrates, MarketHistory and HerbPrice, README with screenshots and usage (English).
 - **WritPrice 0.5**
   - Every item that a Craftsman's Writ asks for now **glows light blue and gets a scroll tag** in your bags, so you see at once when you loot one (before: only the items of your own writs glowed).
