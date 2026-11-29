@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: HerbPrice
+## Notes: Herb and ore prices from the Auction House, most expensive first (WoW Forever)
+## Author: Slanoth83
+## Version: 0.6-forever
+## SavedVariables: HerbPriceDB
+## OptionalDeps: Auctionator
+
+HerbPrice.lua
