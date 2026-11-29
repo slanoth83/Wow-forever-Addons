@@ -1,8 +1,0 @@
-## Interface: 16001
-## Title: PortalBot
-## Notes: Portal selling helper (WoW Forever)
-## Author: Slanoth83
-## Version: 0.2-forever
-## SavedVariables: PortalBotDB
-
-PortalBot.lua

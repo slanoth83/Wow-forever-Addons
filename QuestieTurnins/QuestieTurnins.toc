@@ -1,9 +1,0 @@
-## Interface: 16001
-## Title: Questie Turn-ins
-## Notes: World map button: show only Questie's quest turn-ins (and daily quests)
-## Author: Slanoth83
-## Version: 1.0
-## Dependencies: Questie
-## SavedVariables: QuestieTurninsDB
-
-QuestieTurnins.lua

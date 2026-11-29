@@ -1,9 +1,0 @@
-## Interface: 16001
-## Title: HealBotSetup
-## Notes: Puts HealBot settings for HoT countdowns and curse / poison monitoring in place (/hbsetup)
-## Author: Slanoth83
-## Version: 0.1-forever
-## Dependencies: HealBot
-## SavedVariablesPerCharacter: HealBotSetupDB
-
-HealBotSetup.lua
