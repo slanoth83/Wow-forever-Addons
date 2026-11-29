@@ -17,7 +17,7 @@ Every addon has a `?` button or a command that shows its help.
 
 | Addon | What it does | Command |
 |---|---|---|
-| **WritPrice** | Scans the AH for every Craftsman's Writ and shows which order is the cheapest to complete (writ + order item or its materials). Turn-in zone, continent, flight distance, a drop box for your own writ, sell-or-keep check, tags and a glow on order items in your bags. | `/writ` |
+| **WritPrice** | Scans the AH for every Craftsman's Writ and shows which order is the cheapest to complete (writ + order item or its materials). Turn-in zone, continent, flight distance, a drop box for your own writ, sell-or-keep check, a glow and a tag on every writ order item in your bags. | `/writ` |
 | **WaylaidCrates** | Which Waylaid Crate gives Merchant's Favor for the least gold. Every fill option, crafting it yourself, a drop box and a sell-or-keep check. | `/crate` |
 | **MarketHistory** | Keeps the prices that WritPrice and WaylaidCrates scan for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
 | **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. | `/hp` |
@@ -34,7 +34,7 @@ WritPrice, WaylaidCrates and MarketHistory work best together, but each addon al
 2. Open the Auction House and press **Scan AH** (or the Writs button beside the AH).
 3. Tabs: Journeyman / Expert / Artisan. **Total** = writ + the cheaper way (buy the order item or its materials). Green row = the cheapest order. **Turn-in zone** and **Flight** show where the writ is delivered and how far the nearest flight master is.
 4. **Drop box** (at the bottom): drag a writ from your bags onto the slot → order item and material prices, turn-in, continent and a **sell or keep** check (5 % AH cut + deposit counted; a swap is suggested only from 10 silver saved).
-5. In your bags, writ order items get a scroll tag, and the order items of your own writs glow light blue.
+5. In your bags, every item that a Craftsman's Writ asks for glows light blue and gets a scroll tag, so you see at once when you loot one. Its tooltip shows the writ's tier, turn-in and whether you have that writ.
 6. Clicking a row searches the writ (left) or the order item (right) on the AH. The `?` button opens the full help.
 
 ### WaylaidCrates – the cheapest Merchant's Favor

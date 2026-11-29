@@ -1358,7 +1358,7 @@ local function createUI()
     "#Item tooltips and bags",
     "Writ tooltip: where it is delivered, the customer and the continent (|cffff9933Kalimdor|r / |cff3fa9ffEastern Kingdoms|r).",
     "Scroll tag in the corner of a bag slot = an item that some writ asks for. Its tooltip shows the tier, profession, turn-in and the writ's AH price.",
-    "|cff4dc7ffLight blue glow|r = order item of a writ you have (in your bags or in your quest log).",
+    "|cff4dc7ffLight blue glow|r = the same items glow, so you see at once when you loot something a writ wants. The tooltip says if you have that writ (bags or quest log).",
     "#Buttons and icons",
     "Writs button beside the AH: left click open / close this window, right click scan.",
     "Graph button (MarketHistory addon): price curve of the item you click in the list or drop box.",
@@ -2131,10 +2131,10 @@ local function listLearned()
 end
 
 -- ================= ORDER ITEM GLOW =================
--- Items in your bags that a Craftsman's Writ you have asks for (the writ is in your bags or its
--- quest is in your quest log) get a glowing light blue border. /writ glow = on / off.
--- Every item that any Craftsman's Writ asks for gets a small scroll tag in the corner of its
--- bag slot and a line in its tooltip. /writ tag = on / off.
+-- Every item in your bags that any Craftsman's Writ asks for gets a glowing light blue border
+-- (/writ glow = on / off) and a small scroll tag in the corner of its slot (/writ tag = on / off),
+-- so you see at once when you loot something a writ wants. Its tooltip tells whether you have
+-- the writ (bags or quest log).
 local orders = {}          -- [lower crafted name] = { name, qty, writ = "bags" | "quest" }
 local glowButtons = {}     -- buttons that currently glow
 local tagButtons = {}      -- buttons that currently show the writ tag
@@ -2286,15 +2286,17 @@ local function refreshGlow()
   for button in pairs(tagButtons) do setTag(button, false) end
   if not WritPriceDB then return end
   rebuildOrders()
-  local glow, tag = not WritPriceDB.noGlow and next(orders) ~= nil, not WritPriceDB.noTag
+  local glow, tag = not WritPriceDB.noGlow, not WritPriceDB.noTag
   if not glow and not tag then return end
   forEachBagButton(function(button, bag, slot)
     local link = bagLink(bag, slot)
     local n = link and link:match("%[(.-)%]")
     glowStats.buttons = glowStats.buttons + 1
     if not n then return end
-    if glow and orders[n:lower()] then setGlow(button, true); glowStats.glowing = glowStats.glowing + 1 end
-    if tag and writOrderName(n) then setTag(button, true); glowStats.tagged = glowStats.tagged + 1 end
+    if writOrderName(n) then
+      if glow then setGlow(button, true); glowStats.glowing = glowStats.glowing + 1 end
+      if tag then setTag(button, true); glowStats.tagged = glowStats.tagged + 1 end
+    end
   end)
 end
 
@@ -2515,7 +2517,7 @@ SlashCmdList["WRITPRICE"] = function(cmd)
     end
   elseif lower == "glow" then
     WritPriceDB.noGlow = not WritPriceDB.noGlow or nil
-    print_("|cffffff00WritPrice: light blue glow on order items of your own writs " .. (WritPriceDB.noGlow and "off" or "on") .. ".|r")
+    print_("|cffffff00WritPrice: light blue glow on writ order items in your bags " .. (WritPriceDB.noGlow and "off" or "on") .. ".|r")
     refreshGlowSoon()
   elseif lower == "learned" then
     listLearned()
@@ -2549,7 +2551,7 @@ SlashCmdList["WRITPRICE"] = function(cmd)
     print_("|cffffff00  /writ ah 2|8|24|r  auction length for the sell-or-keep check")
     print_("|cffffff00  /writ minprofit 10|r  smallest saving (silver) that is worth a swap")
     print_("|cffffff00  /writ learned|r  customers captured from your own writ turn-ins")
-    print_("|cffffff00  /writ glow|r  light blue glow on order items of your own writs on/off")
+    print_("|cffffff00  /writ glow|r  light blue glow on writ order items in your bags on/off")
     print_("|cffffff00  /writ tag|r  scroll tag on every writ order item in your bags on/off")
     print_("|cffffff00  /writ fp <close> <med>|r  yard limits of the Flight column (default 350 1000)")
   end
