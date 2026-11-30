@@ -59,6 +59,7 @@ local HELP = table.concat({
   "- Left: the spec (your talent spec at first), All slots or one slot, and the class (any class - plan an alt).",
   "- Each item: rank, required level (red when too high) and on the right your upgrade " .. col("40ff40", "+x%") .. ", " .. col("40ff40", "equipped") .. " or " .. col("ffd100", "in bags") .. " (only for your own class).",
   "- Under it where it comes from: " .. col("ffd100", "Drop") .. " (dungeon - boss, Map = entrance), the " .. col("ffd100", "quest") .. " with its status and zone (click it: the whole quest line with every pre-quest), " .. col("ffd100", "Crafted") .. " (profession, skill and the material cost), " .. col("ffd100", "World drop") .. ", reputation or set - with the AH price when known.",
+  "- Items that OneForAll has no source for (Forever's new class sets, rings, trinkets, relics...) use QuestPlanner's own Wowhead data, marked " .. col("666666", "(Wowhead)") .. ": the vendor of your faction with the price, Anthion's Parting Words for the level 58 set pieces, or the drop.",
   "- Click an item: details - for crafted items the recipe and every material with its price (vendor / AH / guess; OneForAll's Skill-Up prices, best with Auctionator scans).",
   "- Shift + click an item = link in chat, Ctrl + click = try it on.",
   "",

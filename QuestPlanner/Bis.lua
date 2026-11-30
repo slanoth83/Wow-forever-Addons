@@ -189,6 +189,15 @@ local function sourceLines(L, it, e, isOpen)
   local IND = 26
   if not e then
     local p = ahPrice(it.id)
+    local extra = ns.BisSource and ns.BisSource(it.id)
+    if extra then
+      for _, x in ipairs(extra) do
+        L:Add({ text = x.text .. (x.price and ("   |cffaaaaaacost:|r " .. money(x.price)) or "")
+          .. "  |cff666666(Wowhead)|r", indent = IND })
+      end
+      if p then L:Add({ text = "|cffaaaaaaAH:|r " .. money(p), indent = IND + 10 }) end
+      return
+    end
     L:Add({ text = "|cff9d9d9dSource: not in OneForAll's item data (raid, PvP or not in the game yet)|r"
       .. (p and ("   |cffaaaaaaAH:|r " .. money(p)) or ""), indent = IND })
     return
