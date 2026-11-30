@@ -366,7 +366,9 @@ local function renderWeapons(L)
       local lvl = weaponLevel(sub)
       L:Add({ text = icon .. col .. tostring(NAME[sub] or sub) .. (k and " (known)" or "") .. "|r"
           .. ((lvl > 1) and ("  |cff9d9d9dlevel " .. lvl .. "|r") or ""),
-        right = k and "|cff9d9d9d-|r" or money(weaponPrice(sub)), indent = 18, gap = 0, height = 15 })
+        -- every skill shows its price: grey when known or not for your class
+        right = (k or not can[sub]) and ("|cff9d9d9d" .. (money(weaponPrice(sub)):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) .. "|r")
+          or money(weaponPrice(sub)), indent = 18, gap = 0, height = 15 })
     end
   end
 end

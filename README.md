@@ -110,6 +110,7 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 Every update is listed here, newest first.
 
 ### 2026-11-30
+- **QuestPlanner 0.4.3** – Weapon masters: every weapon skill shows its price, also the ones you already know or your class can't use (grey).
 - **QuestPlanner 0.4.2** – Weapon masters: the training price beside every weapon skill (10 silver, Polearms 1 gold and level 20), what you can learn at each master and its cost ("yours here"), and a new **You can still learn** list: every weapon skill your class doesn't know yet, which masters teach it and the total cost.
 - **QuestPlanner 0.4.1** – Trainers tab: trainers grouped by the rank they teach (Journeyman, Expert, Artisan, then Apprentice only) with +/- to open and close every group and the whole list; the town beside the zone (e.g. Swamp of Sorrows – Stonard, Stranglethorn Vale – Booty Bay); opens on your own profession. **Quest links**: Shift + click any quest (every tab) puts its link in chat.
 - **QuestPlanner 0.4** – new **Trainers** tab: profession trainers of your faction (your zone first) with the highest rank each teaches, rank prices and requirements, Expert rank books with their vendors, Artisan rank quests with status and giver, Blacksmithing specialization quests, and the weapon masters with the weapon skills they teach (learnable / known for your class). No recipes.
