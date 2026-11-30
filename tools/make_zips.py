@@ -2,7 +2,7 @@
 # Each zip holds the addon folder itself, so it can be unzipped straight into Interface\AddOns.
 import os, zipfile
 
-ADDONS = ["WritPrice", "WaylaidCrates", "MarketHistory", "HerbPrice"]
+ADDONS = ["WritPrice", "WaylaidCrates", "MarketHistory", "HerbPrice", "QuestPlanner"]
 os.makedirs("downloads", exist_ok=True)
 for addon in ADDONS:
     out = os.path.join("downloads", addon + ".zip")

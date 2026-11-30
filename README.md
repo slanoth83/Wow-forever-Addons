@@ -1,6 +1,6 @@
 # WoW Forever addons – Slanoth83
 
-Trading and price addons for **World of Warcraft: Forever** (client 1.60, interface 16001).
+Trading, price and quest addons for **World of Warcraft: Forever** (client 1.60, interface 16001).
 
 ## Installation
 
@@ -12,6 +12,7 @@ Every addon has its own zip – download only the ones you want:
 | WaylaidCrates | [WaylaidCrates.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/WaylaidCrates.zip) |
 | MarketHistory | [MarketHistory.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/MarketHistory.zip) |
 | HerbPrice | [HerbPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/HerbPrice.zip) |
+| QuestPlanner | [QuestPlanner.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/QuestPlanner.zip) (needs the OneForAll addon) |
 
 1. Click the zip link – the download starts.
 2. Open the zip and drag the addon folder inside it (e.g. `WritPrice`) to
@@ -23,7 +24,7 @@ Every addon has its own zip – download only the ones you want:
 All addons at once: **Code → Download ZIP**, unzip, and copy the addon folders from inside
 `Wow-forever-Addons-main` to the AddOns folder (not the `Wow-forever-Addons-main` folder itself).
 
-Every addon has a `?` button or a command that shows its help.
+Every addon has a `?` / Info button or a command that shows its help.
 
 ## Addons
 
@@ -33,8 +34,9 @@ Every addon has a `?` button or a command that shows its help.
 | **WaylaidCrates** | Which Waylaid Crate gives Merchant's Favor for the least gold. Every fill option, crafting it yourself, a drop box and a sell-or-keep check. | `/crate` |
 | **MarketHistory** | Keeps the prices that WritPrice, WaylaidCrates and Auctionator's Full Scan see for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
 | **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. | `/hp` |
+| **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, and an **Upgrades** tab with the quests whose rewards are gear upgrades for you. Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan` |
 
-WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own.
+WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own. QuestPlanner needs the **OneForAll** addon (it reads its quest database).
 
 ## Screenshots and usage
 
@@ -82,9 +84,36 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 
 <br clear="right">
 
+### QuestPlanner – class and dungeon quests with their pre-quests
+
+Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and Armory data; OneForAll itself is not changed, so its updates bring new quests here automatically).
+
+![QuestPlanner – a dungeon's quests and the Info panel](images/questplanner.png)
+
+1. Open it with the minimap icon (book) or `/qplan`. **Info** (next to the X) opens the full instructions.
+2. **Quests tab**, left list: **For my level** (open dungeon quests for your level and the class quest chains you can do now), your class's quest chains (Bear Form, Voidwalker, Defensive Stance …), **All class quests**, and every dungeon by level – level colour shows if it fits you, `2/7` = done / quests for you, green `!` = a quest is ready to turn in.
+3. Every quest row shows its status (**Turn in!**, In log, Pre-quest in log, Available, Pre-quest first, Level X, Done …) and the **zone** where you get it – or `pre: Zone` when a pre-quest has to be done first.
+4. Click a quest: starts / turn in with **Map** buttons, objective, notes, rewards (tooltips, shift-click links) and the **pre-quest chain** in order with where to get every step (done / in log / next / open).
+
+![QuestPlanner – Scarlet Monastery Library with the filters](images/questplanner-dungeon.png)
+
+5. **Faction / Race / Class** filters at the top: show the quests of another faction, race or class (e.g. to plan an alt); **My character** goes back. *Only matching quests* hides the rest, *Hide completed* hides done quests, and *Search* finds quests and dungeons by name.
+
+![QuestPlanner – Upgrades tab](images/questplanner-upgrades.png)
+
+6. **Upgrades tab**: the quests whose rewards OneForAll's Armory (Suggested) values as an **upgrade** for your gear and spec – only blue (or better) items, and rings, necks and trinkets of any quality. Each reward shows its slot and `+x%` of your whole gear; left: all slots or one slot with the number of upgrades. Sorted by the best upgrade, quests up to 3 levels above you.
+
 ## Changelog
 
 Every update is listed here, newest first.
+
+### 2026-11-30
+- **QuestPlanner 0.2** – new addon: class and dungeon quests with their pre-quests in one window, built on OneForAll's quest data.
+  - Quests tab: For my level, class quest chains, all class quests and every dungeon with done / total counts.
+  - Every quest: status, the zone where you get it (or the pre-quest's zone), Map buttons, rewards and the full pre-quest chain.
+  - Faction / race / class filters (plan an alt), Only matching quests, Hide completed, search.
+  - **Upgrades** tab: quests whose rewards are upgrades for you according to OneForAll's Armory – blue items, rings, necks and trinkets, with the upgrade % per slot.
+  - Info button with the full instructions (`/qplan help`), minimap icon (drag / right click locks), solid black window.
 
 ### 2026-11-29
 - **WritPrice 0.7 / WaylaidCrates 0.3** – prices from **Auctionator's Full Scan**: when Auctionator finishes a scan, the writs, order items, crates and materials get their prices from it (no need to scan twice). New `/writ ator` and `/crate ator` (on / off).

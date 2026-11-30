@@ -1,0 +1,116 @@
+-- QuestPlanner - help panel (Info button / "/qplan help")
+-- Opens beside the main window; click Info again or the X to close it.
+
+local _, ns = ...
+
+local Y = "|cffffd100"   -- heading colour
+local G = "|cff9d9d9d"   -- grey
+local R = "|r"
+
+local function col(hex, t) return "|cff" .. hex .. t .. R end
+
+local HELP = table.concat({
+  Y .. "QuestPlanner" .. R,
+  "Class quests and dungeon quests with their pre-quests in one window. All quest data comes from the OneForAll addon (it must be enabled). QuestPlanner does not change OneForAll, so OneForAll updates bring new quests here automatically.",
+  "",
+  Y .. "Tabs" .. R,
+  "- " .. col("ffffff", "Quests") .. ": class and dungeon quests (below).",
+  "- " .. col("ffffff", "Upgrades") .. ": quests whose rewards are gear upgrades for you (see Upgrades tab).",
+  "- " .. col("ffffff", "Info") .. " (next to the X): these instructions.",
+  "",
+  Y .. "Left list (Quests tab)" .. R,
+  "- " .. col("ffffff", "For my level") .. ": open dungeon quests for your level, grouped by dungeon, and the class quest chains you can do now with their next step.",
+  "- " .. col("ffffff", "<Class> quests") .. ": the important class quest chains (Bear Form, Voidwalker, Defensive Stance ...). The number is the level; " .. col("40ff40", "done") .. " = finished, " .. col("ffd100", "log") .. " = a step is in your quest log, red = level too low.",
+  "- " .. col("ffffff", "All class quests") .. ": every class quest, by required level.",
+  "- " .. col("ffffff", "Dungeons") .. ": sorted by level. Level colour: " .. col("40ff40", "green") .. " = your level, " .. col("ff9933", "orange") .. " = a little high, " .. col("ff5050", "red") .. " = too high, " .. col("9d9d9d", "grey") .. " = too low. " .. col("aaaaaa", "2/7") .. " = quests done / quests for you, " .. col("40ff40", "!") .. " = a quest is ready to turn in.",
+  "",
+  Y .. "Quest rows" .. R,
+  "[level] name  (A) / (H) = Alliance / Horde only, purple text = class quest.",
+  "On the right: the zone where you get the quest, then its status. When a pre-quest is needed first, the zone is the pre-quest's (" .. col("ff9933", "pre:") .. " Zone). \"(drop)\" = the quest starts from an item that drops in that dungeon.",
+  "Status:",
+  "- " .. col("40ff40", "Turn in!") .. "  every objective done, go and turn it in",
+  "- " .. col("ffd100", "In log") .. "  in your quest log",
+  "- " .. col("40e0d1", "Pre-quest in log") .. "  you are doing a pre-quest of it",
+  "- " .. col("ffffff", "Available") .. "  you can take it now",
+  "- " .. col("ff9933", "Pre-quest first") .. "  do the pre-quest under the name first",
+  "- " .. col("ff5252", "Level X") .. "  you need level X",
+  "- " .. col("808080", "Done") .. ",  " .. col("737373", "No longer available") .. " (another quest closed it),  " .. col("737373", "Filtered out") .. " (not for the faction / race / class chosen)",
+  "",
+  Y .. "Quest details (click a quest)" .. R,
+  "Level, starts, turn in, objective, notes, rewards and the pre-quests. " .. col("ffffff", "Map") .. " shows the place on the world map.",
+  "Rewards: mouse over = tooltip, Shift + click = link in chat, Ctrl + click = try it on.",
+  "Pre-quests are listed in order with where to get them:",
+  "- " .. col("40ff40", "done") .. ",  " .. col("ffd100", "in log") .. ",  " .. col("ffffff", "next") .. " = the step to take now,  " .. col("ff9933", "open") .. " = later step,  " .. col("9d9d9d", "optional") .. " = a lead-in you can skip,  " .. col("808080", "not needed") .. " = another version of it is done.",
+  "",
+  Y .. "Class quest chains" .. R,
+  "Every quest of the chain in order (indented = comes later). " .. col("ffffff", ">>") .. " marks the quest to take next. \"needs:\" = a pre-quest from outside the chain. A chain can list versions for other starting zones - doing one of them is enough.",
+  "",
+  Y .. "Upgrades tab" .. R,
+  "Quests whose rewards are an upgrade for your character, as OneForAll's Armory (Suggested) values them with your spec's stat weights against the gear you wear. Only blue (or better) items, and rings, necks and trinkets of any quality.",
+  "- Left: All slots or one slot, with the number of upgrades.",
+  "- Each quest shows its zone and status like on the Quests tab; under it the reward items with the slot and the upgrade " .. col("40ff40", "+x%") .. " (of your whole gear, the same number as in the Armory and the item tooltips). " .. col("40ff40", "new slot") .. " = nothing worn there. " .. col("ff5050", "lvl X") .. " = the item needs a higher level.",
+  "- Sorted by the best upgrade. Done quests are left out; quests up to 3 levels above you are shown.",
+  "- Always your own character: the Faction / Race / Class filters are greyed out here. \"Loading item data\" = the game is still sending item info; the list fills in by itself.",
+  "",
+  Y .. "Filters (top)" .. R,
+  "- " .. col("ffffff", "Faction / Race / Class") .. ": whose quests to show - yours (Mine) or another, e.g. to plan an alt. Picking a race also sets its faction. Done / in log / level are always your own character's.",
+  "- " .. col("ffffff", "My character") .. ": back to your own faction, race and class.",
+  "- " .. col("ffffff", "Only matching quests") .. ": hides quests that don't fit the filters (off: they are shown grey).",
+  "- " .. col("ffffff", "Hide completed") .. ": hides done quests.",
+  "- " .. col("ffffff", "Search") .. ": quest and dungeon names (Esc clears).",
+  "",
+  Y .. "Minimap icon and commands" .. R,
+  "Left click: show / hide.  Right click: lock / unlock.  Drag: move.",
+  "/qplan  show / hide",
+  "/qplan help  these instructions",
+  "/qplan minimap  minimap icon on / off",
+  "/qplan lock  lock / unlock the icon",
+  "Esc closes the window.",
+  "",
+  G .. "Author Slanoth83. Quest data: OneForAll (Smoergi) / QuestieDB." .. R,
+}, "\n")
+
+local panel
+
+local function create(parent)
+  panel = CreateFrame("Frame", "QuestPlannerHelp", parent, "BackdropTemplate")
+  panel:SetSize(360, parent:GetHeight())
+  panel:SetPoint("TOPLEFT", parent, "TOPRIGHT", 4, 0)
+  panel:SetBackdrop({
+    bgFile = "Interface\\Buttons\\WHITE8X8", -- solid: no transparency
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 14,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+  })
+  panel:SetBackdropColor(0, 0, 0, 1)
+  panel:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+  panel:EnableMouse(true)
+
+  local title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+  title:SetPoint("TOPLEFT", 14, -10)
+  title:SetText("QuestPlanner - Info")
+  local close = CreateFrame("Button", nil, panel, "UIPanelCloseButton")
+  close:SetPoint("TOPRIGHT", -2, -2)
+
+  local sf = CreateFrame("ScrollFrame", "QuestPlannerHelpScroll", panel, "UIPanelScrollFrameTemplate")
+  sf:SetPoint("TOPLEFT", 12, -36)
+  sf:SetPoint("BOTTOMRIGHT", -30, 12)
+  local child = CreateFrame("Frame", nil, sf)
+  child:SetSize(318, 10)
+  sf:SetScrollChild(child)
+
+  local text = child:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  text:SetPoint("TOPLEFT", 2, -2)
+  text:SetWidth(312)
+  text:SetJustifyH("LEFT")
+  text:SetJustifyV("TOP")
+  text:SetSpacing(2)
+  text:SetText(HELP)
+  child:SetHeight(text:GetStringHeight() + 10)
+end
+
+-- toggle the panel; show = true keeps it open
+function ns.ShowHelp(parent, show)
+  if not panel then create(parent) end
+  if panel:IsShown() and not show then panel:Hide() else panel:Show() end
+end
