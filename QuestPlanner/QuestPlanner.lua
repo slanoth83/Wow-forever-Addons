@@ -1484,6 +1484,7 @@ local function createMinimapButton()
       msg("minimap icon " .. (db.minimapLocked and "locked" or "unlocked"))
       return
     end
+    if IsShiftKeyDown() and ns.TrackerToggle then ns.TrackerToggle() return end
     toggle()
   end)
   minimapBtn:SetScript("OnDragStart", function(self)
@@ -1501,6 +1502,7 @@ local function createMinimapButton()
     GameTooltip:SetOwner(self, "ANCHOR_LEFT")
     GameTooltip:SetText("QuestPlanner")
     GameTooltip:AddLine("Left click: show / hide", 1, 1, 1)
+    GameTooltip:AddLine("Shift + click: quest tracker on / off", 1, 1, 1)
     GameTooltip:AddLine("Right click: lock / unlock the icon", 1, 1, 1)
     GameTooltip:AddLine(db.minimapLocked and "Icon locked" or "Drag: move the icon", 0.7, 0.7, 0.7)
     GameTooltip:Show()
@@ -1548,6 +1550,8 @@ SlashCmdList["QUESTPLANNER"] = function(cmd)
   elseif cmd == "lock" then
     db.minimapLocked = not db.minimapLocked
     msg("minimap icon " .. (db.minimapLocked and "locked" or "unlocked"))
+  elseif cmd == "tracker" then
+    if ns.TrackerToggle then ns.TrackerToggle() end
   elseif cmd == "help" or cmd == "info" then
     msg("/qplan - show / hide,  /qplan minimap - minimap icon on / off,  /qplan lock - lock / unlock the icon,  /qplan help - instructions")
     if not frame then toggle() elseif not frame:IsShown() then frame:Show() end
@@ -1564,4 +1568,5 @@ ns.api = {
   questFor = questFor, questRow = questRow, status = status, header = header, isDone = isDone,
   dungeonEntrance = dungeonEntrance, className = className, CLASS_ORDER = CLASS_ORDER, GOLD = GOLD,
   renderAll = function() renderAll() end, renderMain = function() renderMain() end,
+  startLoc = startLoc, endLoc = endLoc, showMap = showMap,
 }

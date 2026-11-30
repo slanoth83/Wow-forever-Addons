@@ -2,7 +2,7 @@
 ## Title: QuestPlanner
 ## Notes: Class quests and dungeon quests with their pre-quests in one window. Uses the OneForAll quest database. (WoW Forever)
 ## Author: Slanoth83
-## Version: 0.4.5-forever
+## Version: 0.5-forever
 ## Dependencies: OneForAll
 ## SavedVariables: QuestPlannerDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_08
@@ -12,3 +12,4 @@ Help.lua
 BisSources.lua
 Bis.lua
 Trainers.lua
+Tracker.lua
