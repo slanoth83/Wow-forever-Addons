@@ -289,15 +289,30 @@ local function renderProfession(L, prof)
   if total == 0 then L:Add({ text = "|cff9d9d9dNo trainer for your faction in OneForAll's data" .. (search ~= "" and " (search)" or "") .. ".|r", indent = 4 }) end
 end
 
+-- weapon skill prices (warcrafttavern / blizzardwatch / wowpedia, the same in Forever): 10 silver each, Polearms 1 gold and
+-- level 20; a friendly-or-better reputation with the trainer's city makes it a little cheaper (the trainer shows the real price)
+local POLEARMS = 6
+local function weaponPrice(sub) return sub == POLEARMS and 10000 or 1000 end
+local function weaponLevel(sub) return sub == POLEARMS and 20 or 1 end
+
 local function renderWeapons(L)
   local OFA = A.OFA()
   local me = A.me()
   local NAME, SPELL, IC = OFA.WEAPON_SKILL_NAME or {}, OFA.WEAPON_SKILL_SPELL or {}, OFA.WEAPON_SKILL_ICON or {}
   local can = {}
   for _, sub in ipairs((OFA.CLASS_WEAPONS or {})[me.real.class] or {}) do can[sub] = true end
+  local function known(sub)
+    local sp = SPELL[sub]
+    if not sp then return false end
+    if IsPlayerSpell then return IsPlayerSpell(sp) and true or false end
+    if IsSpellKnown then return IsSpellKnown(sp) and true or false end
+    return false
+  end
   A.header(L, "|TInterface\\Icons\\INV_Sword_04:18:18|t  Weapon masters", 2)
-  L:Add({ text = "|cff9d9d9dEach weapon skill costs 10 silver, Polearms 1 gold (from level 20). "
-    .. "|cff40ff40Green|cff9d9d9d = your class can learn it and you don't know it yet, white = known, grey = not for your class.|r" })
+  L:Add({ text = "|cff9d9d9dPrices: every weapon skill " .. money(1000) .. "|cff9d9d9d, Polearms " .. money(10000)
+    .. "|cff9d9d9d (from level 20). A good reputation with the trainer's city can make it a little cheaper - the trainer "
+    .. "shows the real price. |cff40ff40Green|cff9d9d9d = your class can learn it and you don't know it yet, white = known, "
+    .. "grey = not for your class.|r" })
   local here = myZone()
   local list = {}
   for _, t in ipairs(OFA.WEAPON_TRAINERS or {}) do
@@ -308,25 +323,51 @@ local function renderWeapons(L)
     if ah ~= bh then return ah end
     return a.city < b.city
   end)
+
+  -- everything your class can still learn, where, and what it costs in all
+  local still, where, total = {}, {}, 0
+  for _, t in ipairs(list) do
+    for _, sub in ipairs(t.skills or {}) do
+      if can[sub] and not known(sub) then
+        if not where[sub] then still[#still + 1] = sub; where[sub] = {}; total = total + weaponPrice(sub) end
+        table.insert(where[sub], t.name .. " (" .. t.city .. ")")
+      end
+    end
+  end
+  L:Add({ text = "You can still learn", font = "GameFontNormal", color = A.GOLD, gap = 8, height = 18,
+    right = (#still > 0) and ("|cffaaaaaaall:|r " .. money(total)) or nil })
+  if #still == 0 then
+    L:Add({ text = "|cff40ff40Every weapon skill your class can use is known.|r", indent = 4 })
+  else
+    table.sort(still, function(a, b) return tostring(NAME[a]) < tostring(NAME[b]) end)
+    for _, sub in ipairs(still) do
+      local lvl = weaponLevel(sub)
+      local lvlTxt = (lvl > 1) and ((me.level < lvl) and ("  |cffff5050level " .. lvl .. "|r") or ("  |cff9d9d9dlevel " .. lvl .. "|r")) or ""
+      local icon = IC[sub] and ("|TInterface\\Icons\\" .. IC[sub] .. ":14:14|t ") or ""
+      L:Add({ text = icon .. "|cff40ff40" .. tostring(NAME[sub] or sub) .. "|r" .. lvlTxt .. "   |cff9d9d9d" .. table.concat(where[sub], ", ") .. "|r",
+        right = money(weaponPrice(sub)), indent = 4, gap = 1 })
+    end
+  end
+
+  -- every weapon master: what they teach, with the price; the total of what you can learn there
   for _, t in ipairs(list) do
     local loc = { mapID = t.map, x = t.x, y = t.y, label = t.name .. ", " .. t.city }
     local side = (t.side == "A" and " |cff4d9eff(A)|r") or (t.side == "H" and " |cffff4747(H)|r") or ""
-    L:Add({ text = ((t.city == here) and "|cff40ff40> |r" or "") .. t.name .. side .. "  |cff9d9d9d<Weapon Master>|r",
+    local here_total = 0
+    for _, sub in ipairs(t.skills or {}) do if can[sub] and not known(sub) then here_total = here_total + weaponPrice(sub) end end
+    L:Add({ text = ((t.city == here) and "|cff40ff40> |r" or "") .. t.name .. side .. "  |cff9d9d9d<Weapon Master>|r"
+        .. (here_total > 0 and ("   |cffaaaaaayours here:|r " .. money(here_total)) or ""),
       right = place(t.city, t.x, t.y) .. string.format("  |cff9d9d9d%.1f, %.1f|r", t.x, t.y),
       map = loc, font = "GameFontHighlight", bg = 0.045, gap = 8 })
-    local parts = {}
     for _, sub in ipairs(t.skills or {}) do
-      local known = false
-      local sp = SPELL[sub]
-      if sp then
-        if IsPlayerSpell then known = IsPlayerSpell(sp) and true or false
-        elseif IsSpellKnown then known = IsSpellKnown(sp) and true or false end
-      end
-      local col = known and "|cffffffff" or (can[sub] and "|cff40ff40" or "|cff6a6a6a")
+      local k = known(sub)
+      local col = k and "|cffffffff" or (can[sub] and "|cff40ff40" or "|cff6a6a6a")
       local icon = IC[sub] and ("|TInterface\\Icons\\" .. IC[sub] .. ":14:14|t ") or ""
-      parts[#parts + 1] = icon .. col .. tostring(NAME[sub] or sub) .. (known and " (known)" or "") .. "|r"
+      local lvl = weaponLevel(sub)
+      L:Add({ text = icon .. col .. tostring(NAME[sub] or sub) .. (k and " (known)" or "") .. "|r"
+          .. ((lvl > 1) and ("  |cff9d9d9dlevel " .. lvl .. "|r") or ""),
+        right = k and "|cff9d9d9d-|r" or money(weaponPrice(sub)), indent = 18, gap = 0, height = 15 })
     end
-    L:Add({ text = table.concat(parts, "   "), indent = 14 })
   end
 end
 
