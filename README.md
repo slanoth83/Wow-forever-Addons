@@ -34,7 +34,7 @@ Every addon has a `?` / Info button or a command that shows its help.
 | **WaylaidCrates** | Which Waylaid Crate gives Merchant's Favor for the least gold. Every fill option, crafting it yourself, a drop box and a sell-or-keep check. | `/crate` |
 | **MarketHistory** | Keeps the prices that WritPrice, WaylaidCrates and Auctionator's Full Scan see for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
 | **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. | `/hp` |
-| **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, and an **Upgrades** tab with the quests whose rewards are gear upgrades for you. Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan` |
+| **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, an **Upgrades** tab with the quests whose rewards are gear upgrades for you, and a **BiS** tab: the 6 best items per slot and where each one comes from (drop, quest line, crafting cost). Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan` |
 
 WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own. QuestPlanner needs the **OneForAll** addon (it reads its quest database).
 
@@ -102,12 +102,14 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 ![QuestPlanner – Upgrades tab](images/questplanner-upgrades.png)
 
 6. **Upgrades tab**: the quests whose rewards OneForAll's Armory (Suggested) values as an **upgrade** for your gear and spec – only blue (or better) items, and rings, necks and trinkets of any quality. Each reward shows its slot and `+x%` of your whole gear; left: all slots or one slot with the number of upgrades. Sorted by the best upgrade, quests up to 3 levels above you.
+7. **BiS tab**: OneForAll's BiS lists (wowtbc.gg WoW Forever, Pre Raid) – the 6 best items of every slot for any class and spec (your own spec at first), `*BiS*` = the list's pick. Under each item where it comes from: **Drop** (dungeon – boss, Map = entrance), the **quest** with its status and zone (click it for the whole quest line with every pre-quest), **Crafted** (profession, skill and the material cost, with the AH price of the item to compare), world drop, reputation or set. Click an item for the recipe and every material with its price. On the right your upgrade %, *equipped* or *in bags*.
 
 ## Changelog
 
 Every update is listed here, newest first.
 
 ### 2026-11-30
+- **QuestPlanner 0.3** – new **BiS** tab: OneForAll's Pre Raid BiS lists, the 6 best items per slot for any class and spec, and where each comes from – boss drop with Map button, the quest with its status, zone and whole quest line, crafted items with the material cost (recipe and every material with its price), world drop / reputation / set with the AH price. Upgrade %, equipped and in bags for your own class.
 - **QuestPlanner 0.2** – new addon: class and dungeon quests with their pre-quests in one window, built on OneForAll's quest data.
   - Quests tab: For my level, class quest chains, all class quests and every dungeon with done / total counts.
   - Every quest: status, the zone where you get it (or the pre-quest's zone), Map buttons, rewards and the full pre-quest chain.

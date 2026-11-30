@@ -1041,6 +1041,11 @@ renderMain = function()
     M:Finish()
     return
   end
+  if db.tab == "bis" then
+    if ns.RenderBis then ns.RenderBis(M) end
+    M:Finish()
+    return
+  end
   local kind, arg = view:match("^(%a+):?(%d*)$")
   arg = tonumber(arg)
   if kind == "class" then renderMilestone(M, arg)
@@ -1069,6 +1074,7 @@ end
 local function renderNav()
   N:Begin()
   if db.tab == "upgrades" then renderUpgradeNav(); N:Finish(); return end
+  if db.tab == "bis" then if ns.RenderBisNav then ns.RenderBisNav(N) end; N:Finish(); return end
   navItem("mine", "|TInterface\\Icons\\INV_Misc_Map_01:14:14|t For my level")
   N:Add({ text = (me.className or "Class") .. " quests", font = "GameFontNormal", color = GOLD, gap = 8, height = 18 })
   local lastCls, shownAny = nil, false
@@ -1125,18 +1131,18 @@ end
 
 renderAll = function()
   if not (frame and frame:IsShown()) then return end
-  local up = (db.tab == "upgrades")
-  readPlayer(up)
-  if frame.tabs then
-    local on, off = frame.tabs[up and "upgrades" or "quests"], frame.tabs[up and "quests" or "upgrades"]
-    on:LockHighlight(); on:GetFontString():SetTextColor(1, 0.82, 0)
-    off:UnlockHighlight(); off:GetFontString():SetTextColor(0.75, 0.75, 0.75)
+  local cur = db.tab or "quests"
+  local own = (cur ~= "quests") -- Upgrades / BiS: always your own character
+  readPlayer(own)
+  for key, b in pairs(frame.tabs or {}) do
+    if key == cur then b:LockHighlight(); b:GetFontString():SetTextColor(1, 0.82, 0)
+    else b:UnlockHighlight(); b:GetFontString():SetTextColor(0.75, 0.75, 0.75) end
   end
-  -- the faction / race / class filters do not apply to the Upgrades tab (always your own character)
+  -- the faction / race / class filters only apply to the Quests tab
   for _, dd in pairs(frame.dds or {}) do
-    if up then UIDropDownMenu_DisableDropDown(dd) else UIDropDownMenu_EnableDropDown(dd) end
+    if own then UIDropDownMenu_DisableDropDown(dd) else UIDropDownMenu_EnableDropDown(dd) end
   end
-  if up then upCache = upgradeData() end
+  if cur == "upgrades" then upCache = upgradeData() end
   if me.filtered then
     frame.who:SetText("|cffffd100Viewing:|r " .. (me.faction or "all factions") .. " · " .. (me.race and raceName(me.race) or "all races")
       .. " · " .. (me.className or "all classes") .. "  |cff9d9d9d(your level " .. me.level .. ")|r")
@@ -1327,6 +1333,14 @@ local function createFrame()
   end
   tab("quests", "Quests", 130)
   tab("upgrades", "Upgrades", 218)
+  tab("bis", "BiS", 306)
+  frame.tabs.bis:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("BiS list")
+    GameTooltip:AddLine("OneForAll's Pre Raid BiS lists: the 6 best items per slot and where each one comes from (drop, quest line, crafting cost ...).", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame.tabs.bis:SetScript("OnLeave", function() GameTooltip:Hide() end)
   frame.tabs.upgrades:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Quest upgrades")
@@ -1516,3 +1530,12 @@ SlashCmdList["QUESTPLANNER"] = function(cmd)
     toggle()
   end
 end
+
+-- ================= SHARED WITH Bis.lua =================
+ns.api = {
+  OFA = function() return OFA end, me = function() return me end, db = function() return db end,
+  search = function() return search end, expanded = function() return expanded end,
+  questFor = questFor, questRow = questRow, status = status, header = header, isDone = isDone,
+  dungeonEntrance = dungeonEntrance, className = className, CLASS_ORDER = CLASS_ORDER, GOLD = GOLD,
+  renderAll = function() renderAll() end, renderMain = function() renderMain() end,
+}
