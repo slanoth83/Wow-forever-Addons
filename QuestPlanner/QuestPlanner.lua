@@ -1063,6 +1063,11 @@ renderMain = function()
     M:Finish()
     return
   end
+  if db.tab == "pix" then
+    if ns.RenderPix then ns.RenderPix(M) end
+    M:Finish()
+    return
+  end
   local kind, arg = view:match("^(%a+):?(%d*)$")
   arg = tonumber(arg)
   if kind == "class" then renderMilestone(M, arg)
@@ -1093,6 +1098,7 @@ local function renderNav()
   if db.tab == "upgrades" then renderUpgradeNav(); N:Finish(); return end
   if db.tab == "bis" then if ns.RenderBisNav then ns.RenderBisNav(N) end; N:Finish(); return end
   if db.tab == "trainers" then if ns.RenderTrainersNav then ns.RenderTrainersNav(N) end; N:Finish(); return end
+  if db.tab == "pix" then if ns.RenderPixNav then ns.RenderPixNav(N) end; N:Finish(); return end
   navItem("mine", "|TInterface\\Icons\\INV_Misc_Map_01:14:14|t For my level")
   N:Add({ text = (me.className or "Class") .. " quests", font = "GameFontNormal", color = GOLD, gap = 8, height = 18 })
   local lastCls, shownAny = nil, false
@@ -1338,7 +1344,7 @@ local function createFrame()
   frame.tabs = {}
   local function tab(key, label, x)
     local b = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
-    b:SetSize(84, 22)
+    b:SetSize(78, 22)
     b:SetPoint("TOPLEFT", frame, "TOPLEFT", x, -7)
     b:SetText(label)
     b:SetScript("OnClick", function()
@@ -1350,8 +1356,8 @@ local function createFrame()
     frame.tabs[key] = b
   end
   tab("quests", "Quests", 130)
-  tab("upgrades", "Upgrades", 218)
-  tab("bis", "BiS", 306)
+  tab("upgrades", "Upgrades", 210)
+  tab("bis", "BiS", 290)
   frame.tabs.bis:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("BiS list")
@@ -1359,7 +1365,15 @@ local function createFrame()
     GameTooltip:Show()
   end)
   frame.tabs.bis:SetScript("OnLeave", function() GameTooltip:Hide() end)
-  tab("trainers", "Trainers", 394)
+  tab("trainers", "Trainers", 370)
+  tab("pix", "Pix Xizzix", 450)
+  frame.tabs.pix:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Pix Xizzix")
+    GameTooltip:AddLine("The Undermine Trader in Booty Bay: his trinkets, rings, cloaks, belts and relics for Tarnished Undermine Real, with the price and your upgrade %.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame.tabs.pix:SetScript("OnLeave", function() GameTooltip:Hide() end)
   frame.tabs.trainers:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Trainers")
@@ -1516,7 +1530,7 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("ADDON_LOADED")
 ev:RegisterEvent("PLAYER_LOGIN")
-for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED" }) do
+for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_ACCEPTED", "QUEST_REMOVED", "QUEST_TURNED_IN", "PLAYER_LEVEL_UP", "GET_ITEM_INFO_RECEIVED", "CURRENCY_DISPLAY_UPDATE" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event, arg)
