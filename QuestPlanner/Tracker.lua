@@ -1,5 +1,6 @@
 -- QuestPlanner - quest tracker (Questie style)
--- Every quest in your quest log with its objectives, grouped by zone (your zone first).
+-- The quests in your quest log that QuestPlanner lists (class and dungeon quests and their pre-quests;
+-- /qpt planner: every quest) with their objectives, grouped by zone (your zone first).
 -- Shown everywhere, also in dungeons and raids. Movable, can be minimized or hidden.
 --   click a quest          objectives open / closed
 --   shift + click          quest link in chat
@@ -31,6 +32,7 @@ local function settings()
   T = db.tracker
   if T.shown == nil then T.shown = true end
   if T.hideBlizz == nil then T.hideBlizz = true end
+  if T.onlyPlanned == nil then T.onlyPlanned = true end
   T.collapsed = T.collapsed or {}
   T.untracked = T.untracked or {}
   return T
@@ -329,7 +331,8 @@ function refresh()
   local byZone, order = {}, {}
   local shownN = 0
   for _, q in ipairs(quests) do
-    if not (q.id and T.untracked[q.id]) and (not T.zoneOnly or q.zone == here or q.zone == sub) then
+    if not (q.id and T.untracked[q.id]) and (not T.zoneOnly or q.zone == here or q.zone == sub)
+      and (not T.onlyPlanned or (q.id and ns.IsPlannedQuest and ns.IsPlannedQuest(q.id))) then
       if not byZone[q.zone] then byZone[q.zone] = {}; order[#order + 1] = q.zone end
       table.insert(byZone[q.zone], q)
       shownN = shownN + 1
@@ -342,14 +345,14 @@ function refresh()
   end)
 
   local maxQ = (C_QuestLog and C_QuestLog.GetMaxNumQuestsCanAccept and C_QuestLog.GetMaxNumQuestsCanAccept()) or MAX_QUESTLOG_QUESTS or 20
-  title:SetText("|cffffd100Quests|r  |cffaaaaaa" .. #quests .. "/" .. maxQ .. "|r" .. (T.zoneOnly and "  |cff9d9d9d(zone)|r" or "")
+  title:SetText("|cffffd100Quests|r  |cffaaaaaa" .. #quests .. "/" .. maxQ .. "|r" .. (T.onlyPlanned and ("  |cff9d9d9d" .. shownN .. " planner|r") or "") .. (T.zoneOnly and "  |cff9d9d9d(zone)|r" or "")
     .. (T.locked and "  |cff9d9d9d(locked)|r" or ""))
   minBtn.text:SetText(T.min and "+" or "-")
 
   for i = 1, #rows do rows[i] = nil end
   if not T.min then
     if shownN == 0 then
-      addRow("|cff9d9d9d" .. (#quests == 0 and "No quests." or "No quests here.") .. "|r", 4)
+      addRow("|cff9d9d9d" .. (#quests == 0 and "No quests." or T.onlyPlanned and "No class or dungeon quests in your log (/qpt planner: all)." or "No quests here.") .. "|r", 4)
     end
     for _, z in ipairs(order) do
       local here1 = (z == here or z == sub)
@@ -550,11 +553,14 @@ SlashCmdList["QUESTPLANNERTRACKER"] = function(cmd)
   elseif cmd == "blizz" then
     T.hideBlizz = not T.hideBlizz
     msg("Blizzard's quest tracker " .. (T.hideBlizz and "hidden" or "shown"))
+  elseif cmd == "planner" then
+    T.onlyPlanned = not T.onlyPlanned
+    msg(T.onlyPlanned and "only QuestPlanner's class and dungeon quests (and their pre-quests)" or "every quest of your quest log")
   elseif cmd == "all" then
     wipe(T.untracked)
     msg("every quest is tracked again")
   elseif cmd == "help" then
-    msg("/qpt show / hide, /qpt lock, /qpt zone (only your zone), /qpt reset (position), /qpt blizz (Blizzard's tracker), /qpt all (track every quest again)")
+    msg("/qpt show / hide, /qpt lock, /qpt zone (only your zone), /qpt reset (position), /qpt blizz (Blizzard's tracker), /qpt planner (only QuestPlanner's quests / all), /qpt all (track every quest again)")
     return
   else
     T.shown = not T.shown

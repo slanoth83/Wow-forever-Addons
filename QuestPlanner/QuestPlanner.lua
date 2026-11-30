@@ -1561,6 +1561,43 @@ SlashCmdList["QUESTPLANNER"] = function(cmd)
   end
 end
 
+-- ================= QUESTS OF THIS ADDON (tracker filter) =================
+-- every quest QuestPlanner lists: dungeon quests, class quests (any class) and every pre-quest of them
+local planned
+local function plannedSet()
+  if planned then return planned end
+  if not OFA then return nil end
+  buildIndex()
+  planned = {}
+  local function addChain(id, depth)
+    if not id or depth > 30 or planned[id] then return end
+    planned[id] = true
+    local ofa = OFA.QUEST_PREREQ_CHAINS and OFA.QUEST_PREREQ_CHAINS[id]
+    if ofa then for _, st in ipairs(ofa) do if st.id then addChain(st.id, depth + 1) end end end
+    local p1, pA = preOf(id)
+    for pid in (p1 .. "," .. pA):gmatch("%d+") do addChain(tonumber(pid), depth + 1) end
+  end
+  for _, d in ipairs(OFA.DUNGEONS or {}) do
+    for _, q in ipairs(d.quests or {}) do addChain(q.id, 0) end
+  end
+  for id in pairs(CQ) do addChain(id, 0) end
+  for id, p in pairs(PIN) do
+    if p.cls ~= 0 and countBits(p.cls) <= 3 then addChain(id, 0) end
+  end
+  local ms = OFA.CLASS_QUESTS and OFA.CLASS_QUESTS.milestones or {}
+  for _, list in pairs(ms) do
+    for _, m in ipairs(list) do
+      for id in tostring(m[4] or ""):gmatch("%d+") do addChain(tonumber(id), 0) end
+    end
+  end
+  return planned
+end
+function ns.IsPlannedQuest(id)
+  local set = id and plannedSet()
+  if not set then return true end -- no data: don't hide anything
+  return set[id] and true or false
+end
+
 -- ================= SHARED WITH Bis.lua =================
 ns.api = {
   OFA = function() return OFA end, me = function() return me end, db = function() return db end,
