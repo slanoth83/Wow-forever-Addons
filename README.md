@@ -114,6 +114,7 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 Every update is listed here, newest first.
 
 ### 2026-11-30
+- **QuestPlanner 0.4.5** – BiS tab: Pix Xizzix's prices in Tarnished Undermine Real (belts 100, rings and cloaks 75, relics 50, trinkets 125).
 - **QuestPlanner 0.4.4** – BiS tab: sources from Wowhead (new file `BisSources.lua`) for the BiS items OneForAll's item data doesn't cover – all 109 BiS picks that had no source now have one: Forever's class sets (vendor Deliana in Ironforge / Mokvar in Orgrimmar with the price, plus Anthion's Parting Words for the level 58 pieces), the new level 60 rings, cloaks, trinkets, relics and belts (vendor Pix Xizzix, Booty Bay) and a few drops and quests. OneForAll's own files are not changed.
 - README: screenshots of QuestPlanner's BiS and Trainers tabs.
 - **QuestPlanner 0.4.3** – Weapon masters: every weapon skill shows its price, also the ones you already know or your class can't use (grey).

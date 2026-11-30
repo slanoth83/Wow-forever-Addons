@@ -24,6 +24,12 @@ local RANGES = {
   { 272393, 272440, "pix" },
 }
 
+-- Pix Xizzix <Undermine Trader> (npc 227853) prices in Tarnished Undermine Real, by slot
+local PIX_COST = {
+  INVTYPE_WAIST = 100, INVTYPE_FINGER = 75, INVTYPE_CLOAK = 75,
+  INVTYPE_RELIC = 50, INVTYPE_TRINKET = 125,
+}
+
 local function rangeOf(id)
   for _, r in ipairs(RANGES) do
     if id >= r[1] and id <= r[2] then return r[3] end
@@ -55,6 +61,9 @@ function ns.BisSource(id)
     end
     return out
   elseif r == "pix" then
-    return { { text = "|cffffd100Vendor:|r Pix Xizzix (Booty Bay, Stranglethorn Vale)" } }
+    local loc = GetItemInfoInstant and select(4, GetItemInfoInstant(id))
+    local cost = PIX_COST[loc or ""]
+    return { { text = "|cffffd100Vendor:|r Pix Xizzix (Booty Bay, Stranglethorn Vale)"
+      .. (cost and ("   |cffaaaaaacost:|r " .. cost .. " Tarnished Undermine Real") or "") } }
   end
 end
