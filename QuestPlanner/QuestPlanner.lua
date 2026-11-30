@@ -1046,6 +1046,11 @@ renderMain = function()
     M:Finish()
     return
   end
+  if db.tab == "trainers" then
+    if ns.RenderTrainers then ns.RenderTrainers(M) end
+    M:Finish()
+    return
+  end
   local kind, arg = view:match("^(%a+):?(%d*)$")
   arg = tonumber(arg)
   if kind == "class" then renderMilestone(M, arg)
@@ -1075,6 +1080,7 @@ local function renderNav()
   N:Begin()
   if db.tab == "upgrades" then renderUpgradeNav(); N:Finish(); return end
   if db.tab == "bis" then if ns.RenderBisNav then ns.RenderBisNav(N) end; N:Finish(); return end
+  if db.tab == "trainers" then if ns.RenderTrainersNav then ns.RenderTrainersNav(N) end; N:Finish(); return end
   navItem("mine", "|TInterface\\Icons\\INV_Misc_Map_01:14:14|t For my level")
   N:Add({ text = (me.className or "Class") .. " quests", font = "GameFontNormal", color = GOLD, gap = 8, height = 18 })
   local lastCls, shownAny = nil, false
@@ -1341,6 +1347,14 @@ local function createFrame()
     GameTooltip:Show()
   end)
   frame.tabs.bis:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  tab("trainers", "Trainers", 394)
+  frame.tabs.trainers:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Trainers")
+    GameTooltip:AddLine("Profession trainers and the ranks they teach, rank books and quests, and the weapon masters.", 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  frame.tabs.trainers:SetScript("OnLeave", function() GameTooltip:Hide() end)
   frame.tabs.upgrades:SetScript("OnEnter", function(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText("Quest upgrades")
