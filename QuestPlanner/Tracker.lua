@@ -6,6 +6,7 @@
 --   ctrl + click           open the quest in the quest log
 --   right click            turn-in NPC on the map (done quests) / quest giver
 --   alt + click            stop tracking this quest (/qpt all brings them back)
+--   item button (left)     use the quest item (Blizzard's quest item or Questie's data)
 --   header: drag = move, right click = lock, "-" = minimize, "x" = hide
 -- /qpt               show / hide          /qpt lock      lock / unlock the position
 -- /qpt zone          only your zone       /qpt reset     back to the default position
@@ -113,6 +114,116 @@ local function blizzard()
   if T.hideBlizz and T.shown then w:Hide() else w:Show() end
 end
 
+-- ================= QUEST ITEMS =================
+-- An item the quest needs you to use: Blizzard's quest item, else Questie's data (the item the
+-- quest gives you, required source items, objective items) - only when it is in your bags and
+-- has a use (like Questie's tracker).
+local QuestieDB
+local function questie()
+  if QuestieDB == nil then
+    QuestieDB = false
+    if QuestieLoader and QuestieLoader.ImportModule then
+      local ok, m = pcall(QuestieLoader.ImportModule, QuestieLoader, "QuestieDB")
+      if ok and m then QuestieDB = m end
+    end
+  end
+  return QuestieDB or nil
+end
+
+local function count(id) return (GetItemCount and GetItemCount(id) or 0) end
+local function usable(id)
+  return id and count(id) > 0 and ((GetItemSpell and GetItemSpell(id)) or (IsEquippableItem and IsEquippableItem(id)))
+end
+
+local function questItem(q)
+  if GetQuestLogSpecialItemInfo then
+    local ok, link, _, _, showWhenComplete = pcall(GetQuestLogSpecialItemInfo, q.index)
+    local id = ok and link and tonumber(link:match("item:(%d+)"))
+    if id and (not q.complete or showWhenComplete) and count(id) > 0 then return id end
+  end
+  if q.complete or not q.id then return end
+  local db = questie()
+  if not (db and db.GetQuest) then return end
+  local ok, quest = pcall(db.GetQuest, q.id)
+  if not (ok and type(quest) == "table") then return end
+  if usable(quest.sourceItemId) then return quest.sourceItemId end
+  for _, id in pairs(quest.requiredSourceItems or {}) do if usable(id) then return id end end
+  for _, o in pairs(quest.ObjectiveData or {}) do
+    if o.Type == "item" and usable(o.Id) then return o.Id end
+  end
+end
+
+-- secure item buttons left of the tracker (parent UIParent: they are protected, the tracker isn't)
+local ITEM = 18
+local itemBtns = {}
+local itemDirty = false
+local function itemButton(i)
+  local b = itemBtns[i]
+  if b then return b end
+  b = CreateFrame("Button", "QuestPlannerTrackerItem" .. i, UIParent, "SecureActionButtonTemplate")
+  b:SetSize(ITEM, ITEM)
+  b:SetFrameStrata("MEDIUM")
+  b:RegisterForClicks("AnyUp", "AnyDown")
+  b:SetAttribute("type", "item")
+  b.icon = b:CreateTexture(nil, "ARTWORK")
+  b.icon:SetAllPoints()
+  b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormalSmall")
+  b.count:SetPoint("BOTTOMRIGHT", 2, -1)
+  b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
+  b.cd:SetAllPoints()
+  b:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  b:SetScript("OnEnter", function(self)
+    if not self.itemID then return end
+    GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+    GameTooltip:SetItemByID(self.itemID)
+    GameTooltip:AddLine("Click: use", 0.5, 1, 0.5)
+    GameTooltip:Show()
+  end)
+  b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  b:Hide()
+  itemBtns[i] = b
+  return b
+end
+
+local function itemCooldowns()
+  for _, b in ipairs(itemBtns) do
+    if b:IsShown() and b.itemID then
+      local f = (C_Container and C_Container.GetItemCooldown) or GetItemCooldown
+      local start, dur, enable = 0, 0, 0
+      if f then start, dur, enable = f(b.itemID) end
+      if b.cd.SetCooldown and start and dur then b.cd:SetCooldown(start, dur) end
+      local n = count(b.itemID)
+      b.count:SetText(n > 1 and n or "")
+    end
+  end
+end
+
+-- place = { { item = id, y = offset from the tracker's top }, ... }
+local function layoutItems(place)
+  if InCombatLockdown and InCombatLockdown() then itemDirty = true return end
+  itemDirty = false
+  local left, top = frame:GetLeft(), frame:GetTop()
+  local scale = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
+  local n = 0
+  if left and top and frame:IsShown() then
+    for _, p in ipairs(place) do
+      n = n + 1
+      local b = itemButton(n)
+      b.itemID = p.item
+      b:SetAttribute("item", "item:" .. p.item)
+      b.icon:SetTexture((GetItemIcon and GetItemIcon(p.item)) or "Interface\\Icons\\INV_Misc_QuestionMark")
+      b:ClearAllPoints()
+      b:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", (left - 3) * scale, (top - p.y + 2) * scale)
+      b:Show()
+    end
+  end
+  for i = n + 1, #itemBtns do
+    itemBtns[i].itemID = nil
+    itemBtns[i]:Hide()
+  end
+  itemCooldowns()
+end
+
 -- ================= ACTIONS =================
 local locCache = {}
 local function turnInLoc(q)
@@ -210,7 +321,7 @@ function refresh()
   if not (frame and T) then return end
   frame:SetShown(T.shown)
   blizzard()
-  if not T.shown then return end
+  if not T.shown then layoutItems({}) return end
 
   local quests = readLog()
   local here = GetRealZoneText and GetRealZoneText() or ""
@@ -252,6 +363,7 @@ function refresh()
         local tip = { "[" .. q.level .. "] " .. q.title }
         for i = 2, #QTIP do tip[i] = QTIP[i] end
         addRow("|c" .. diffColor(q.level) .. "[" .. q.level .. "] " .. q.title .. "|r" .. state .. cnt, 6, q, tip)
+        rows[#rows].item = questItem(q)
         if not T.collapsed[key] then
           if q.complete then
             local loc = turnInLoc(q)
@@ -276,8 +388,10 @@ function refresh()
   used = 0
   for i = 1, #lines do lines[i]:Hide() end
   local y, n = 0, 0
+  local place = {}
   for i = scroll + 1, math.min(#rows, scroll + visible) do
     local r = rows[i]
+    if r.item then place[#place + 1] = { item = r.item, y = 22 + y } end
     local b = line()
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", content, "TOPLEFT", r.indent, -y)
@@ -302,6 +416,7 @@ function refresh()
   end
   content:SetHeight(math.max(1, y))
   frame:SetHeight(24 + (T.min and 0 or y + 4))
+  layoutItems(place)
 end
 
 local function queue()
@@ -355,7 +470,7 @@ local function create()
   end
   frame:RegisterForDrag("LeftButton")
   frame:SetScript("OnDragStart", function(self) if not T.locked then self:StartMoving() end end)
-  frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePos() end)
+  frame:SetScript("OnDragStop", function(self) self:StopMovingOrSizing(); savePos(); refresh() end)
   frame:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then
       T.locked = not T.locked
@@ -390,7 +505,8 @@ end
 local ev = CreateFrame("Frame")
 ev:RegisterEvent("PLAYER_LOGIN")
 for _, e in ipairs({ "QUEST_LOG_UPDATE", "QUEST_WATCH_UPDATE", "UNIT_QUEST_LOG_CHANGED", "QUEST_ACCEPTED",
-  "QUEST_REMOVED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP" }) do
+  "QUEST_REMOVED", "QUEST_TURNED_IN", "ZONE_CHANGED_NEW_AREA", "ZONE_CHANGED", "PLAYER_ENTERING_WORLD", "PLAYER_LEVEL_UP",
+  "BAG_UPDATE_DELAYED", "BAG_UPDATE_COOLDOWN", "PLAYER_REGEN_ENABLED" }) do
   pcall(ev.RegisterEvent, ev, e)
 end
 ev:SetScript("OnEvent", function(_, event)
@@ -398,7 +514,13 @@ ev:SetScript("OnEvent", function(_, event)
     if not settings() then return end
     create()
     refresh()
-  elseif frame then
+  elseif not frame then
+    return
+  elseif event == "BAG_UPDATE_COOLDOWN" then
+    itemCooldowns()
+  elseif event == "PLAYER_REGEN_ENABLED" then
+    if itemDirty then refresh() end
+  else
     queue()
   end
 end)

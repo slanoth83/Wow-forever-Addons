@@ -75,6 +75,7 @@ local HELP = table.concat({
   "A Questie-style tracker beside the screen: every quest in your quest log with its objectives (" .. col("40ff40", "green") .. " = done), grouped by zone - your zone first. Shown everywhere, also in dungeons and raids. Done quests show where to turn them in.",
   "- Click a quest: objectives open / closed (closed shows 1/2).  Shift + click: link in chat.  Ctrl + click: open it in the quest log.",
   "- Right click a quest: the turn-in NPC on the map (the quest giver while it isn't done).  Alt + click: stop tracking it.",
+  "- " .. col("ffd100", "Quest items") .. ": when a quest needs an item used (the item it gives you, or one to use on an objective) and it is in your bags, its button is left of the quest - click it to use it. Items come from the game and Questie's data. In combat the buttons stay where they are and update when the fight ends.",
   "- Header: drag = move, right click = lock, " .. col("ffffff", "-") .. " = minimize, " .. col("ffffff", "x") .. " = hide. Mouse wheel scrolls a long list.",
   "- /qpt  show / hide (or Shift + click the minimap icon, /qplan tracker).  /qpt zone  only your zone.  /qpt lock.  /qpt reset  position.  /qpt all  track every quest again.  /qpt blizz  Blizzard's own tracker on / off (hidden while this one is shown).",
   "",
