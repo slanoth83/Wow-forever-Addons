@@ -650,6 +650,14 @@ local function questDetails(L, Q, ind)
   chainLines(L, chainOf(Q), ind)
 end
 
+-- a quest link in chat (the open edit box, else a new one)
+function ns.LinkQuest(id, name, level)
+  if not id then return end
+  local link = string.format("|cffffff00|Hquest:%d:%d|h[%s]|h|r", id, tonumber(level) or -1, tostring(name or ("Quest " .. id)))
+  local ok = ChatEdit_InsertLink and ChatEdit_InsertLink(link)
+  if not ok and ChatFrame_OpenChat then ChatFrame_OpenChat(link) end
+end
+
 local function questRow(L, Q, st, arg, indent)
   indent = indent or 0
   local s = ST[st]
@@ -675,7 +683,11 @@ local function questRow(L, Q, st, arg, indent)
   L:Add({
     text = (open and "|cffffd100-|r " or "|cffffd100+|r ") .. lvl .. name .. side .. cls .. extra,
     indent = indent, right = (zoneTxt and (zoneTxt .. "    ") or "") .. stText(st, Q), bar = { s[2], s[3], s[4] }, bg = 0.045, gap = 2,
-    onClick = function() expanded[Q.key] = not expanded[Q.key]; renderMain() end,
+    onClick = function()
+      -- Shift + click: the quest's link in chat
+      if Q.id and IsModifiedClick and IsModifiedClick("CHATLINK") then ns.LinkQuest(Q.id, Q.name, Q.level); return end
+      expanded[Q.key] = not expanded[Q.key]; renderMain()
+    end,
   })
   if open then questDetails(L, Q, indent + 14) end
 end

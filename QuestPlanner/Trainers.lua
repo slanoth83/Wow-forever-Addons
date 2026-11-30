@@ -25,7 +25,48 @@ local RANK_BIT = { 1, 2, 4, 8 } -- Apprentice, Journeyman, Expert, Artisan
 local BOOK_NAME = { [16072] = "Expert Cookbook", [16084] = "Expert First Aid - Under Wraps", [16083] = "Expert Fishing - The Bass and You" }
 local QUEST_NAME = { [6610] = "Clamlette Surprise", [6622] = "Triage", [6607] = "Nat Pagle, Angler Extreme" }
 
+-- towns outside the capitals: zone -> { x1, x2, y1, y2, town } (map %), so a trainer shows "Swamp of Sorrows - Stonard"
+local TOWNS = {
+  ["Arathi Highlands"] = { { 70, 76, 30, 40, "Hammerfall" }, { 24, 30, 55, 62, "Stromgarde" } },
+  ["Ashenvale"] = { { 33, 39, 46, 55, "Astranaar" }, { 47, 53, 64, 69, "Silverwind Refuge" }, { 9, 14, 30, 37, "Zoram'gar Outpost" } },
+  ["Darkshore"] = { { 35, 40, 38, 48, "Auberdine" } },
+  ["Desolace"] = { { 20, 28, 66, 76, "Shadowprey Village" } },
+  ["Dun Morogh"] = { { 43, 51, 47, 54, "Kharanos" }, { 26, 31, 64, 70, "Coldridge Valley" } },
+  ["Durotar"] = { { 50, 56, 38, 45, "Razor Hill" }, { 38, 45, 62, 72, "Valley of Trials" }, { 53, 57, 71, 77, "Sen'jin Village" } },
+  ["Duskwood"] = { { 72, 78, 43, 51, "Darkshire" } },
+  ["Dustwallow Marsh"] = { { 34, 39, 28, 33, "Brackenwall Village" }, { 62, 69, 44, 53, "Theramore Isle" } },
+  ["Elwynn Forest"] = { { 39, 46, 61, 68, "Goldshire" } },
+  ["Feralas"] = { { 29, 33, 39, 47, "Feathermoon Stronghold" }, { 73, 77, 40, 46, "Camp Mojache" }, { 87, 91, 44, 48, "Thalanaar" } },
+  ["Hillsbrad Foothills"] = { { 59, 64, 16, 23, "Tarren Mill" }, { 48, 53, 54, 62, "Southshore" } },
+  ["Loch Modan"] = { { 33, 38, 44, 50, "Thelsamar" } },
+  ["Moonglade"] = { { 42, 48, 43, 49, "Nighthaven" } },
+  ["Mulgore"] = { { 43, 49, 57, 65, "Bloodhoof Village" }, { 43, 47, 74, 80, "Camp Narache" } },
+  ["Redridge Mountains"] = { { 14, 32, 38, 52, "Lakeshire" } },
+  ["Silverpine Forest"] = { { 41, 46, 38, 44, "The Sepulcher" } },
+  ["Stonetalon Mountains"] = { { 46, 50, 54, 63, "Sun Rock Retreat" } },
+  ["Stranglethorn Vale"] = { { 25, 31, 72, 80, "Booty Bay" }, { 29, 34, 25, 30, "Grom'gol Base Camp" } },
+  ["Swamp of Sorrows"] = { { 44, 51, 52, 59, "Stonard" } },
+  ["Tanaris"] = { { 49, 54, 25, 30, "Gadgetzan" }, { 65, 68, 21, 24, "Steamwheedle Port" } },
+  ["Teldrassil"] = { { 54, 58, 49, 62, "Dolanaar" }, { 57, 60, 37, 42, "Shadowglen" } },
+  ["The Barrens"] = { { 50, 55, 27, 32, "The Crossroads" }, { 61, 64, 35, 39, "Ratchet" }, { 43, 47, 57, 61, "Camp Taurajo" } },
+  ["The Hinterlands"] = { { 11, 15, 40, 46, "Aerie Peak" }, { 76, 82, 76, 82, "Revantusk Village" } },
+  ["Tirisfal Glades"] = { { 57, 63, 49, 54, "Brill" }, { 30, 34, 62, 67, "Deathknell" } },
+  ["Westfall"] = { { 41, 45, 66, 74, "Moonbrook" }, { 52, 58, 46, 54, "Sentinel Hill" } },
+  ["Wetlands"] = { { 7, 12, 53, 62, "Menethil Harbor" } },
+}
+local function town(zone, x, y)
+  for _, b in ipairs(TOWNS[zone] or {}) do
+    if x and y and x >= b[1] and x <= b[2] and y >= b[3] and y <= b[4] then return b[5] end
+  end
+end
+local function place(zone, x, y)
+  local t = town(zone, x, y)
+  return "|cff9fc5e8" .. tostring(zone) .. (t and (" - " .. t) or "") .. "|r"
+end
+
 local view = "Alchemy" -- a profession or "weapons"
+local collapsed = {}    -- [prof .. ":" .. group] = true; Apprentice-only and unknown start closed
+local viewPicked = false
 local specQuestIds      -- [quest name] = { ids }
 
 local GetItemInfo = (C_Item and C_Item.GetItemInfo) or GetItemInfo
@@ -110,7 +151,9 @@ local function questLine(L, qid, ind)
   if not Q then
     local done = A.isDone(qid)
     L:Add({ text = "|cffffd100Quest:|r " .. (QUEST_NAME[qid] or ("quest " .. qid)), indent = ind,
-      right = done and "|cff808080Done|r" or nil })
+      right = done and "|cff808080Done|r" or nil,
+      onClick = function() if ns.LinkQuest then ns.LinkQuest(qid, QUEST_NAME[qid]) end end,
+      tip = function(t) t:SetText(QUEST_NAME[qid] or ("Quest " .. qid)); t:AddLine("Click: link the quest in chat", 1, 1, 1) end })
     return true
   end
   local st, arg = A.status(Q)
@@ -153,7 +196,7 @@ local function renderProfession(L, prof)
         for _, id in ipairs(r.npcs or {}) do
           local n = OFA.PROFESSION_RANK_NPCS and OFA.PROFESSION_RANK_NPCS[id]
           if n and friendly(n[4]) then
-            L:Add({ text = n[2] .. (n[3] ~= "" and ("  |cff9d9d9d<" .. n[3] .. ">|r") or "") .. "   |cff9fc5e8" .. tostring(n[8]) .. "|r"
+            L:Add({ text = n[2] .. (n[3] ~= "" and ("  |cff9d9d9d<" .. n[3] .. ">|r") or "") .. "   " .. place(n[8], n[6], n[7])
               .. string.format("  |cff9d9d9d(%.1f, %.1f)|r", n[6], n[7]), indent = 30, map = npcLoc(n) })
           end
         end
@@ -164,7 +207,7 @@ local function renderProfession(L, prof)
         for _, id in ipairs(r.npcs or {}) do
           local n = OFA.PROFESSION_RANK_NPCS and OFA.PROFESSION_RANK_NPCS[id]
           if n and friendly(n[4]) then
-            L:Add({ text = "|cffaaaaaagiver:|r " .. n[2] .. "   |cff9fc5e8" .. tostring(n[8]) .. "|r"
+            L:Add({ text = "|cffaaaaaagiver:|r " .. n[2] .. "   " .. place(n[8], n[6], n[7])
               .. string.format("  |cff9d9d9d(%.1f, %.1f)|r", n[6], n[7]), indent = 30, map = npcLoc(n) })
           end
         end
@@ -187,38 +230,63 @@ local function renderProfession(L, prof)
     end
   end
 
-  -- trainers: your faction, your zone first, then the highest rank they teach, then the zone
-  local list = {}
+  -- trainers: your faction, grouped by the highest rank they teach (Journeyman, Expert, Artisan ...); in a group your zone
+  -- first, then by zone. Every group (and the whole list) opens / closes with +/-.
+  local groups, total = {}, 0
   local here = myZone()
-  for _, t in ipairs(OFA.PROFESSION_TRAINERS and OFA.PROFESSION_TRAINERS[prof] or {}) do
-    if friendly(t[4]) then
-      local mask = fees.trainers and fees.trainers[t[1]]
-      local best, hi = rankNames(mask, ranks)
-      list[#list + 1] = { t = t, best = best, hi = hi or 0, here = (here and t[8] == here) }
-    end
-  end
-  table.sort(list, function(a, b)
-    if a.here ~= b.here then return a.here end
-    if a.hi ~= b.hi then return a.hi > b.hi end
-    if a.t[8] ~= b.t[8] then return a.t[8] < b.t[8] end
-    return a.t[2] < b.t[2]
-  end)
-  L:Add({ text = "Trainers (" .. #list .. ")", font = "GameFontNormal", color = A.GOLD, gap = 8, height = 18 })
   local search = A.search()
-  for _, e in ipairs(list) do
-    local t = e.t
-    local hay = (t[2] .. " " .. tostring(t[8])):lower()
-    if search == "" or hay:find(search, 1, true) then
-      local side = (t[4] == "A" and " |cff4d9eff(A)|r") or (t[4] == "H" and " |cffff4747(H)|r") or ""
-      L:Add({
-        text = (e.here and "|cff40ff40> |r" or "") .. t[2] .. side .. "  |cff9d9d9d<" .. tostring(t[3]) .. ">|r",
-        right = "|cff9fc5e8" .. tostring(t[8]) .. "|r" .. string.format("  |cff9d9d9d%.1f, %.1f|r", t[6], t[7])
-          .. "    " .. (e.best and ("|cffffffffup to " .. e.best .. "|r") or "|cff9d9d9d?|r"),
-        map = npcLoc(t), indent = 4, gap = 1,
-      })
+  for _, t in ipairs(OFA.PROFESSION_TRAINERS and OFA.PROFESSION_TRAINERS[prof] or {}) do
+    local hay = (t[2] .. " " .. tostring(t[8]) .. " " .. tostring(town(t[8], t[6], t[7]) or "")):lower()
+    if friendly(t[4]) and (search == "" or hay:find(search, 1, true)) then
+      local mask = fees.trainers and fees.trainers[t[1]]
+      local _, hi = rankNames(mask, ranks)
+      hi = hi or 0
+      groups[hi] = groups[hi] or {}
+      table.insert(groups[hi], { t = t, here = (here and t[8] == here) })
+      total = total + 1
     end
   end
-  if #list == 0 then L:Add({ text = "|cff9d9d9dNo trainer for your faction in OneForAll's data.|r" }) end
+  local allKey = prof .. ":all"
+  L:Add({ text = (collapsed[allKey] and "|cffffd100+|r " or "|cffffd100-|r ") .. "Trainers (" .. total .. ")",
+    font = "GameFontNormal", color = A.GOLD, gap = 8, height = 18,
+    onClick = function() collapsed[allKey] = not collapsed[allKey]; A.renderMain() end })
+  if collapsed[allKey] then return end
+  local ORDER = { 2, 3, 4, 1, 0 } -- Journeyman, Expert, Artisan, then Apprentice only and not known
+  for _, hi in ipairs(ORDER) do
+    local list = groups[hi]
+    if list and #list > 0 then
+      table.sort(list, function(a, b)
+        if a.here ~= b.here then return a.here end
+        if a.t[8] ~= b.t[8] then return a.t[8] < b.t[8] end
+        return a.t[2] < b.t[2]
+      end)
+      local r = ranks[hi]
+      local lo = hi > 1 and ranks[hi - 1] and ranks[hi - 1][3] or 1
+      local label = r and (r[1] .. "  |cffaaaaaa(" .. lo .. " - " .. tostring(r[3]) .. ")|r") or "|cff9d9d9dRank not known|r"
+      local key = prof .. ":" .. hi
+      local closed = collapsed[key]
+      if closed == nil then closed = (hi <= 1) end
+      local anyHere = false
+      for _, e in ipairs(list) do if e.here then anyHere = true end end
+      L:Add({ text = (closed and "|cffffd100+|r " or "|cffffd100-|r ") .. label .. "  |cffaaaaaa- " .. #list .. " trainer" .. (#list > 1 and "s" or "") .. "|r"
+          .. (anyHere and "  |cff40ff40(one in your zone)|r" or ""),
+        right = (hi >= 2) and ("|cff9d9d9dteach up to " .. tostring(r and r[3] or "?") .. "|r") or nil,
+        indent = 4, bg = 0.06, gap = 4, height = 18, bar = { 1, 0.82, 0 },
+        onClick = function() collapsed[key] = not closed; A.renderMain() end })
+      if not closed then
+        for _, e in ipairs(list) do
+          local t = e.t
+          local side = (t[4] == "A" and " |cff4d9eff(A)|r") or (t[4] == "H" and " |cffff4747(H)|r") or ""
+          L:Add({
+            text = (e.here and "|cff40ff40> |r" or "") .. t[2] .. side .. "  |cff9d9d9d<" .. tostring(t[3]) .. ">|r",
+            right = place(t[8], t[6], t[7]) .. string.format("  |cff9d9d9d%.1f, %.1f|r", t[6], t[7]),
+            map = npcLoc(t), indent = 18, gap = 1,
+          })
+        end
+      end
+    end
+  end
+  if total == 0 then L:Add({ text = "|cff9d9d9dNo trainer for your faction in OneForAll's data" .. (search ~= "" and " (search)" or "") .. ".|r", indent = 4 }) end
 end
 
 local function renderWeapons(L)
@@ -244,7 +312,7 @@ local function renderWeapons(L)
     local loc = { mapID = t.map, x = t.x, y = t.y, label = t.name .. ", " .. t.city }
     local side = (t.side == "A" and " |cff4d9eff(A)|r") or (t.side == "H" and " |cffff4747(H)|r") or ""
     L:Add({ text = ((t.city == here) and "|cff40ff40> |r" or "") .. t.name .. side .. "  |cff9d9d9d<Weapon Master>|r",
-      right = "|cff9fc5e8" .. t.city .. "|r" .. string.format("  |cff9d9d9d%.1f, %.1f|r", t.x, t.y),
+      right = place(t.city, t.x, t.y) .. string.format("  |cff9d9d9d%.1f, %.1f|r", t.x, t.y),
       map = loc, font = "GameFontHighlight", bg = 0.045, gap = 8 })
     local parts = {}
     for _, sub in ipairs(t.skills or {}) do
@@ -262,13 +330,22 @@ local function renderWeapons(L)
   end
 end
 
+local function pickDefault()
+  if viewPicked then return end
+  viewPicked = true
+  local mine = myProfessions()
+  for _, p in ipairs(PROFS) do if mine[p] then view = p; return end end
+end
+
 function ns.RenderTrainers(L)
   A = A or ns.api
+  pickDefault()
   if view == "weapons" then renderWeapons(L) else renderProfession(L, view) end
 end
 
 function ns.RenderTrainersNav(N)
   A = A or ns.api
+  pickDefault()
   local mine = myProfessions()
   local function item(key, text, right)
     local sel = (view == key)
