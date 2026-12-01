@@ -2,7 +2,7 @@
 ## Title: WritPrice
 ## Notes: Craftsman's Writ prices from the Auction House + cost of the order item / materials (WoW Forever)
 ## Author: Slanoth83
-## Version: 0.7-forever
+## Version: 0.7.2-forever
 ## SavedVariables: WritPriceDB
 ## OptionalDeps: QuestieDB, Questie
 

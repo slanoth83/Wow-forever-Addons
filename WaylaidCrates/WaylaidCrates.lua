@@ -1839,14 +1839,23 @@ local function fromAuctionator(itemIndexes, isRetry)
     C_Timer.After(3, function() pcall(fromAuctionator, itemIndexes, true) end)
     return
   end
-  local full = keys >= 300 and #unresolved == 0
+  local full = keys >= 300 and #unresolved <= keys * 0.1 -- a few names may never load
   local now, n = time(), 0
+  -- an item whose name didn't load may still be on the AH: keep its old price
+  local unres = {}
+  for _, id in ipairs(unresolved) do unres[id] = true end
+  local function maybeListed(k)
+    if #unresolved == 0 then return false end
+    local e = db.prices[k]
+    local id = e and C_Item and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(e.n or k)
+    return id == nil or unres[id] == true
+  end
   for k in pairs(want) do
     local s = seen[k]
     if s then
       db.prices[k] = { p = s.p, t = now, n = s.n }
       n = n + 1
-    elseif full then
+    elseif full and not maybeListed(k) then
       db.prices[k] = nil -- not listed right now
     end
   end

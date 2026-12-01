@@ -2,7 +2,7 @@
 ## Title: WaylaidCrates
 ## Notes: Cheapest gold per Merchant's Favor from Waylaid Crates (Auction House prices, WoW Forever)
 ## Author: Slanoth83
-## Version: 0.3-forever
+## Version: 0.3.1-forever
 ## SavedVariables: WaylaidCratesDB
 
 WaylaidCrates.lua

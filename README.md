@@ -118,6 +118,8 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 Every update is listed here, newest first.
 
 ### 2026-12-01
+- **WaylaidCrates 0.3.1 / WritPrice 0.7.2** – Auctionator's scan now updates **every** crate and writ price: a scan with a few item names not loaded yet counted as partial before, so crates no longer on the AH kept their old price and "Last scan" didn't change. Items whose name didn't load keep their old price.
+- **WritPrice 0.7.1** – fix: right-clicking a bag item no longer gives "WritPrice attempted to call a forbidden function" (the glow and tag no longer write into Blizzard's bag buttons).
 - **QuestPlanner 0.6.3** – raid attunement quests use the map's dungeon portal icon.
 - **QuestPlanner 0.6.2** – the key and attunement quests are in their dungeon's quest list with their icon: The Key to Scholomance (Scholomance), Dark Iron Legacy (Blackrock Depths), Drakefire Amulet / Blood of the Black Dragon Champion (Onyxia's Lair) – click one for its whole quest chain. Dalaran's Heart of Disruption and the Seal of Ascension were already there and now have the icon.
 - **QuestPlanner 0.6.1** – key and attunement quests stand out: a **key** icon for dungeon key quests (Dalaran Sewer Key, Seal of Ascension, Skeleton Key, Shadowforge Key) and the map's **dungeon portal** icon for raid attunement (Onyxia's Lair – Drakefire Amulet), on the quest, every step of its chain and in the tracker; the details / tooltip say what it unlocks. These chains are also shown in the tracker. Quest lists from Wowhead WoW Forever.

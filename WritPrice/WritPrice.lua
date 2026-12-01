@@ -2205,6 +2205,10 @@ end
 local orders = {}          -- [lower crafted name] = { name, qty, writ = "bags" | "quest" }
 local glowButtons = {}     -- buttons that currently glow
 local tagButtons = {}      -- buttons that currently show the writ tag
+-- our textures live in side tables: writing keys into Blizzard's bag buttons taints them
+-- ("WritPrice attempted to call a forbidden function" when right-clicking a bag item)
+local tagOf = setmetatable({}, { __mode = "k" })
+local glowOf = setmetatable({}, { __mode = "k" })
 
 -- is this item asked for by some writ? -> crafted name (as in the list)
 local function writOrderName(name)
@@ -2219,18 +2223,18 @@ end
 
 local function setTag(button, on)
   if on then
-    if not button.wpTag then
+    if not tagOf[button] then
       local t = button:CreateTexture(nil, "OVERLAY", nil, 6)
       t:SetTexture("Interface\\Icons\\INV_Scroll_03")
       t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
       t:SetSize(13, 13)
       t:SetPoint("TOPLEFT", button, "TOPLEFT", 1, -1)
-      button.wpTag = t
+      tagOf[button] = t
     end
-    button.wpTag:Show()
+    tagOf[button]:Show()
     tagButtons[button] = true
-  elseif button.wpTag then
-    button.wpTag:Hide()
+  elseif tagOf[button] then
+    tagOf[button]:Hide()
     tagButtons[button] = nil
   end
 end
@@ -2280,7 +2284,7 @@ end
 local GLOW_R, GLOW_G, GLOW_B = 0.3, 0.78, 1
 local function setGlow(button, on)
   if on then
-    local g = button.wpGlow
+    local g = glowOf[button]
     if not g then
       g = CreateFrame("Frame", nil, button)
       g:SetAllPoints(button)
@@ -2309,14 +2313,14 @@ local function setGlow(button, on)
       a:SetToAlpha(0.35)
       a:SetDuration(0.7)
       g.anim = ag
-      button.wpGlow = g
+      glowOf[button] = g
     end
     g:Show()
     if not g.anim:IsPlaying() then g.anim:Play() end
     glowButtons[button] = true
-  elseif button.wpGlow then
-    button.wpGlow.anim:Stop()
-    button.wpGlow:Hide()
+  elseif glowOf[button] then
+    glowOf[button].anim:Stop()
+    glowOf[button]:Hide()
     glowButtons[button] = nil
   end
 end
@@ -2522,14 +2526,23 @@ local function fromAuctionator(itemIndexes, isRetry)
     C_Timer.After(3, function() pcall(fromAuctionator, itemIndexes, true) end)
     return
   end
-  local full = keys >= 300 and #unresolved == 0
+  local full = keys >= 300 and #unresolved <= keys * 0.1 -- a few names may never load
   local now, n = time(), 0
+  -- an item whose name didn't load may still be on the AH: keep its old price
+  local unres = {}
+  for _, id in ipairs(unresolved) do unres[id] = true end
+  local function maybeListed(k)
+    if #unresolved == 0 then return false end
+    local e = db.prices[k]
+    local id = e and C_Item and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(e.n or k)
+    return id == nil or unres[id] == true
+  end
   for k in pairs(want) do
     local s = seen[k]
     if s then
       db.prices[k] = { p = s.p, t = now, n = s.n }
       n = n + 1
-    elseif full then
+    elseif full and not maybeListed(k) then
       db.prices[k] = nil -- not listed right now
     end
   end
