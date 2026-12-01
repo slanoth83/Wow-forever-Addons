@@ -601,6 +601,13 @@ local UNLOCKS = {
   { kind = "key", what = "Scholomance (Skeleton Key)", final = { 5511, 5505 }, steps = { 838, 964, 5511, 5505 } },
   { kind = "key", what = "Blackrock Depths (Shadowforge Key)", final = { 3802 }, steps = { 3801, 3802 } },
 }
+-- shown in the dungeon's quest list too when OneForAll's dungeon data doesn't have them:
+-- dungeon name -> { questID, name, side, level, required level }
+local DUNGEON_EXTRA = {
+  ["Onyxia's Lair"] = { { 6502, "Drakefire Amulet", "Alliance", 60, 50 }, { 6602, "Blood of the Black Dragon Champion", "Horde", 60, 50 } },
+  ["Scholomance"] = { { 5505, "The Key to Scholomance", "Alliance", 60, 55 }, { 5511, "The Key to Scholomance", "Horde", 60, 55 } },
+  ["Blackrock Depths"] = { { 3801, "Dark Iron Legacy", nil, 52, 48 } },
+}
 local attune -- [questID] = UNLOCKS entry
 local function attuneSet()
   if attune then return attune end
@@ -752,11 +759,26 @@ local function levelColor(minL, maxL)
 end
 
 local function dungeonRows(d)
-  local rows = {}
+  local rows, have = {}, {}
   for _, q in ipairs(d.quests or {}) do
     local Q = dungeonQuest(d, q)
     local st, arg = status(Q)
     rows[#rows + 1] = { Q = Q, st = st, arg = arg }
+    if q.id then have[q.id] = true end
+  end
+  -- key / attunement quests that OneForAll's dungeon data doesn't list
+  for _, x in ipairs(DUNGEON_EXTRA[d.name] or {}) do
+    if not have[x[1]] then
+      local Q = pinQuest(x[1]) or { key = "p" .. x[1], id = x[1], src = {} }
+      Q.name = Q.name or x[2]
+      Q.level = Q.level or x[4]
+      Q.req = (Q.req and Q.req > 0) and Q.req or x[5]
+      Q.side = Q.side or x[3]
+      Q.dungeon = d
+      Q.eligible = sideOK(Q.side) and (Q.eligible ~= false)
+      local st, arg = status(Q)
+      rows[#rows + 1] = { Q = Q, st = st, arg = arg }
+    end
   end
   table.sort(rows, function(a, b)
     local la, lb = a.Q.level or 0, b.Q.level or 0
