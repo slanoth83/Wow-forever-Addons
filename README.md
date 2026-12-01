@@ -117,6 +117,9 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 
 Every update is listed here, newest first.
 
+### 2026-12-01
+- **QuestPlanner 0.6.1** – key and attunement quests stand out: a **key** icon for dungeon key quests (Dalaran Sewer Key, Seal of Ascension, Skeleton Key, Shadowforge Key) and a **portal** icon for raid attunement (Onyxia's Lair – Drakefire Amulet), on the quest, every step of its chain and in the tracker; the details / tooltip say what it unlocks. These chains are also shown in the tracker. Quest lists from Wowhead WoW Forever.
+
 ### 2026-11-30
 - **QuestPlanner 0.6** – new **Pix Xizzix** tab: the Undermine Trader's (Booty Bay) trinkets, rings, cloaks, belts, relics and other goods with their price in Tarnished Undermine Real (green when you have enough), *BiS* for your class and your upgrade %; your class only or all classes, by item group.
 - **QuestPlanner 0.5.2** – Tracker lists only QuestPlanner's own quests: class quests, dungeon quests and every pre-quest of them (`/qpt planner` switches to every quest of the quest log and back).

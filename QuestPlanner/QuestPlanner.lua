@@ -587,6 +587,52 @@ local function itemLine(L, it, ind, right)
 end
 
 -- a pre-quest step: number, level, name, giver; right: where you are with it
+-- ================= ATTUNEMENT AND KEY QUESTS =================
+-- Wowhead WoW Forever, 2026-12-01. Each entry: the quest that gives the key / attunement, what it unlocks,
+-- and the chain's known steps; the rest of the chain is found from the pre-quest data.
+local ICON_KEY = "|TInterface\\Icons\\INV_Misc_Key_03:14:14|t"
+local ICON_PORTAL = "|TInterface\\Icons\\Spell_Arcane_PortalIronForge:14:14|t"
+local UNLOCKS = {
+  { kind = "attune", what = "Onyxia's Lair (Drakefire Amulet)", final = { 6502, 6602 }, steps = {
+    4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241, 4242, 4264, 4282, 4322, 6402, 6403, 6501, 6502,       -- Alliance
+    4903, 4941, 4974, 6566, 6567, 6568, 6569, 6570, 6584, 6582, 6583, 6585, 6601, 6602 } },              -- Horde
+  { kind = "key", what = "City of Dalaran (Dalaran Sewer Key)", final = { 96984 }, steps = { 544, 93680, 556, 545, 557, 92434, 96984 } },
+  { kind = "key", what = "Upper Blackrock Spire (Seal of Ascension)", final = { 4743 }, steps = { 4742, 4743 } },
+  { kind = "key", what = "Scholomance (Skeleton Key)", final = { 5511, 5505 }, steps = { 838, 964, 5511, 5505 } },
+  { kind = "key", what = "Blackrock Depths (Shadowforge Key)", final = { 3802 }, steps = { 3801, 3802 } },
+}
+local attune -- [questID] = UNLOCKS entry
+local function attuneSet()
+  if attune then return attune end
+  if not OFA then return {} end
+  buildIndex()
+  attune = {}
+  local function walk(id, u, depth)
+    if not id or depth > 30 or (attune[id] and depth > 0) then return end
+    attune[id] = attune[id] or u
+    local ofa = OFA.QUEST_PREREQ_CHAINS and OFA.QUEST_PREREQ_CHAINS[id]
+    if ofa then for _, st in ipairs(ofa) do if st.id then walk(st.id, u, depth + 1) end end end
+    local p1, pA = preOf(id)
+    for pid in (p1 .. "," .. pA):gmatch("%d+") do walk(tonumber(pid), u, depth + 1) end
+  end
+  for _, u in ipairs(UNLOCKS) do
+    for _, id in ipairs(u.steps) do attune[id] = u end
+    for _, id in ipairs(u.final) do walk(id, u, 0) end
+  end
+  return attune
+end
+-- the icon before a quest's name: key = dungeon key quest, portal = raid attunement
+local function badge(id)
+  local u = id and attuneSet()[id]
+  if not u then return "" end
+  return (u.kind == "attune" and ICON_PORTAL or ICON_KEY) .. " "
+end
+function ns.QuestBadge(id) return badge(id) end
+function ns.QuestUnlocks(id)
+  local u = id and attuneSet()[id]
+  return u and u.what, u and u.kind
+end
+
 local function stepLine(L, s, i, satisfied, isNext, ind)
   local inl, ready = inLog(s.id)
   local mark
@@ -603,8 +649,8 @@ local function stepLine(L, s, i, satisfied, isNext, ind)
   local lvl = (p and p.lvl and p.lvl > 0) and ("[" .. p.lvl .. "] ") or ((p and p.req and p.req > 0) and ("[" .. p.req .. "] ") or "")
   local loc = startLoc(s.id)
   local where = (loc and loc.label) and ("  |cff9d9d9d" .. loc.label .. "|r") or ""
-  local txt = i .. ". " .. lvl .. s.name .. where
-  if isDone(s.id) or satisfied then txt = "|cff9d9d9d" .. i .. ". " .. lvl .. s.name .. "|r" end
+  local txt = i .. ". " .. lvl .. badge(s.id) .. s.name .. where
+  if isDone(s.id) or satisfied then txt = "|cff9d9d9d" .. i .. ". " .. lvl .. "|r" .. badge(s.id) .. "|cff9d9d9d" .. s.name .. "|r" end
   L:Add({ text = txt, indent = ind, right = mark, map = (not isDone(s.id) and not satisfied) and loc or nil })
 end
 
@@ -624,6 +670,10 @@ local function questDetails(L, Q, ind)
   if Q.dungeon and view == "mine" then bits[#bits + 1] = Q.dungeon.name end
   if Q.id then bits[#bits + 1] = "ID " .. Q.id end
   L:Add({ text = "|cff9d9d9d" .. table.concat(bits, "  ·  ") .. "|r", indent = ind })
+  local u = Q.id and attuneSet()[Q.id]
+  if u then
+    L:Add({ text = badge(Q.id) .. (u.kind == "attune" and "|cffff66ffAttunement:|r " or "|cffffd100Key quest:|r ") .. u.what, indent = ind })
+  end
 
   local sl = Q.id and startLoc(Q.id, q.starts)
   local st = q.starts or (sl and sl.label)
@@ -668,6 +718,7 @@ local function questRow(L, Q, st, arg, indent)
   local extra = ""
   if (st == "pre" or st == "chain") and arg then extra = "\n   |cffaaaaaa" .. (st == "pre" and "first: " or "doing: ") .. arg.name .. "|r" end
   local name = (st == "done" or st == "missed" or st == "other") and ("|cff9d9d9d" .. Q.name .. "|r") or Q.name
+  name = badge(Q.id) .. name
   -- zone where you get it: the pre-quest's zone when one is needed first, else the quest's own
   local zoneTxt
   if st == "pre" and arg then
@@ -1598,6 +1649,7 @@ local function plannedSet()
   for id, p in pairs(PIN) do
     if p.cls ~= 0 and countBits(p.cls) <= 3 then addChain(id, 0) end
   end
+  for id in pairs(attuneSet()) do planned[id] = true end
   local ms = OFA.CLASS_QUESTS and OFA.CLASS_QUESTS.milestones or {}
   for _, list in pairs(ms) do
     for _, m in ipairs(list) do
