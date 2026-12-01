@@ -118,8 +118,9 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 Every update is listed here, newest first.
 
 ### 2026-12-01
+- **QuestPlanner 0.6.3** – raid attunement quests use the map's dungeon portal icon.
 - **QuestPlanner 0.6.2** – the key and attunement quests are in their dungeon's quest list with their icon: The Key to Scholomance (Scholomance), Dark Iron Legacy (Blackrock Depths), Drakefire Amulet / Blood of the Black Dragon Champion (Onyxia's Lair) – click one for its whole quest chain. Dalaran's Heart of Disruption and the Seal of Ascension were already there and now have the icon.
-- **QuestPlanner 0.6.1** – key and attunement quests stand out: a **key** icon for dungeon key quests (Dalaran Sewer Key, Seal of Ascension, Skeleton Key, Shadowforge Key) and a **portal** icon for raid attunement (Onyxia's Lair – Drakefire Amulet), on the quest, every step of its chain and in the tracker; the details / tooltip say what it unlocks. These chains are also shown in the tracker. Quest lists from Wowhead WoW Forever.
+- **QuestPlanner 0.6.1** – key and attunement quests stand out: a **key** icon for dungeon key quests (Dalaran Sewer Key, Seal of Ascension, Skeleton Key, Shadowforge Key) and the map's **dungeon portal** icon for raid attunement (Onyxia's Lair – Drakefire Amulet), on the quest, every step of its chain and in the tracker; the details / tooltip say what it unlocks. These chains are also shown in the tracker. Quest lists from Wowhead WoW Forever.
 
 ### 2026-11-30
 - **QuestPlanner 0.6** – new **Pix Xizzix** tab: the Undermine Trader's (Booty Bay) trinkets, rings, cloaks, belts, relics and other goods with their price in Tarnished Undermine Real (green when you have enough), *BiS* for your class and your upgrade %; your class only or all classes, by item group.

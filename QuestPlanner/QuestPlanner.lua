@@ -591,7 +591,9 @@ end
 -- Wowhead WoW Forever, 2026-12-01. Each entry: the quest that gives the key / attunement, what it unlocks,
 -- and the chain's known steps; the rest of the chain is found from the pre-quest data.
 local ICON_KEY = "|TInterface\\Icons\\INV_Misc_Key_03:14:14|t"
-local ICON_PORTAL = "|TInterface\\Icons\\Spell_Arcane_PortalIronForge:14:14|t"
+-- the dungeon portal of the map (atlas "Dungeon"); an old client without it: the arcane portal icon
+local ICON_PORTAL = (C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo("Dungeon"))
+  and "|A:Dungeon:16:16|a" or "|TInterface\\Icons\\Spell_Arcane_PortalIronForge:14:14|t"
 local UNLOCKS = {
   { kind = "attune", what = "Onyxia's Lair (Drakefire Amulet)", final = { 6502, 6602 }, steps = {
     4182, 4183, 4184, 4185, 4186, 4223, 4224, 4241, 4242, 4264, 4282, 4322, 6402, 6403, 6501, 6502,       -- Alliance
