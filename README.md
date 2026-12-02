@@ -117,6 +117,9 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 
 Every update is listed here, newest first.
 
+### 2026-12-02
+- **WritPrice 0.7.3 / WaylaidCrates 0.3.2** – prices from Auctionator's Full Scan work again: many AH items had no name loaded yet, so the scan counted as partial ("Last scan" didn't change and old prices stayed). The items are now matched by item ID, so a name that isn't loaded doesn't matter, and every Full Scan updates "Last scan". `/writ debug` / `/crate debug` show how many items the scan had.
+
 ### 2026-12-01
 - **WaylaidCrates 0.3.1 / WritPrice 0.7.2** – Auctionator's scan now updates **every** crate and writ price: a scan with a few item names not loaded yet counted as partial before, so crates no longer on the AH kept their old price and "Last scan" didn't change. Items whose name didn't load keep their old price.
 - **WritPrice 0.7.1** – fix: right-clicking a bag item no longer gives "WritPrice attempted to call a forbidden function" (the glow and tag no longer write into Blizzard's bag buttons).

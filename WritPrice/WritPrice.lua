@@ -2450,12 +2450,12 @@ end
 -- items WritPrice needs a price for: every writ order item and the materials of known recipes
 local function atorWanted()
   local want = {}
-  for k in pairs(KNOWN) do want[k] = true end
-  for _, w in pairs(WritPriceDB.writs) do if w.crafted then want[w.crafted:lower()] = true end end
+  for k, e in pairs(KNOWN) do want[k] = e.name end
+  for _, w in pairs(WritPriceDB.writs) do if w.crafted then want[w.crafted:lower()] = w.crafted end end
   for _, r in pairs(WritPriceDB.recipes) do
     for _, rg in ipairs(r.reagents or {}) do
       rg.name = rg.name or itemNameByID(rg.id)
-      if rg.name then want[rg.name:lower()] = true end
+      if rg.name then want[rg.name:lower()] = rg.name end
     end
   end
   return want
@@ -2491,22 +2491,38 @@ local function atorName(id)
   return n
 end
 
-local function fromAuctionator(itemIndexes, isRetry)
+local function fromAuctionator(itemIndexes, tries)
   local db = WritPriceDB
   if not db or db.noAtor or type(itemIndexes) ~= "table" then return end
   if scanning then return end -- our own scan is running
+  tries = tries or 0
   local want = atorWanted()
-  local seen, unresolved, keys = {}, {}, 0
+  -- item IDs of what we need: remembered from earlier scans (db.idName) or from the game's item cache,
+  -- so an item counts even when the game hasn't loaded its name yet
+  db.idName = db.idName or {}
+  local idOf, nameOfId = {}, {}
+  for id, n in pairs(db.idName) do idOf[n:lower()] = id; nameOfId[id] = n end
+  if C_Item and C_Item.GetItemInfoInstant then
+    for k, proper in pairs(want) do
+      if not idOf[k] then
+        local ok, id = pcall(C_Item.GetItemInfoInstant, proper)
+        if ok and id then idOf[k] = id; nameOfId[id] = nameOfId[id] or proper end
+      end
+    end
+  end
+  local seen, unresolved, present, keys = {}, {}, {}, 0
   for dbKey, info in pairs(itemIndexes) do
     local id = type(dbKey) == "string" and tonumber(dbKey:match("^(%d+)$")) or (type(dbKey) == "number" and dbKey)
     if id and type(info) == "table" and info[1] then
       keys = keys + 1
-      local name = atorName(id)
+      present[id] = true
+      local name = atorName(id) or nameOfId[id]
       if not name then
         unresolved[#unresolved + 1] = id
       else
         local k = name:lower()
         if want[k] or atorExtra(name) then
+          db.idName[id] = name
           local minP, avail = nil, 0
           for _, e in ipairs(info) do
             avail = avail + (tonumber(e.available) or 0)
@@ -2520,37 +2536,34 @@ local function fromAuctionator(itemIndexes, isRetry)
       end
     end
   end
-  -- names not loaded yet: ask for them and try once more
-  if #unresolved > 0 and not isRetry then
+  -- names not loaded yet: ask for them and try again (twice, 3 s apart)
+  if #unresolved > 0 and tries < 2 then
     for _, id in ipairs(unresolved) do requestItem(id) end
-    C_Timer.After(3, function() pcall(fromAuctionator, itemIndexes, true) end)
+    C_Timer.After(3, function()
+      local ok, err = pcall(fromAuctionator, itemIndexes, tries + 1)
+      if not ok then dbg("Auctionator: " .. tostring(err)) end
+    end)
     return
   end
-  local full = keys >= 300 and #unresolved <= keys * 0.1 -- a few names may never load
+  -- a big scan is the whole AH: what we need and isn't in it is not listed right now
+  local full = keys >= 300
   local now, n = time(), 0
-  -- an item whose name didn't load may still be on the AH: keep its old price
-  local unres = {}
-  for _, id in ipairs(unresolved) do unres[id] = true end
-  local function maybeListed(k)
-    if #unresolved == 0 then return false end
-    local e = db.prices[k]
-    local id = e and C_Item and C_Item.GetItemInfoInstant and C_Item.GetItemInfoInstant(e.n or k)
-    return id == nil or unres[id] == true
-  end
   for k in pairs(want) do
     local s = seen[k]
     if s then
       db.prices[k] = { p = s.p, t = now, n = s.n }
       n = n + 1
-    elseif full and not maybeListed(k) then
-      db.prices[k] = nil -- not listed right now
+    elseif full and (#unresolved == 0 or (idOf[k] and not present[idOf[k]])) then
+      db.prices[k] = nil -- not listed right now (an item whose name didn't load keeps its old price)
     end
   end
   atorAfter(seen, full, now)
   if full then
     db.lastScan = now
-    print_("|cff00ff00WritPrice:|r prices from Auctionator's scan – " .. n .. " items.")
+    print_("|cff00ff00WritPrice:|r prices from Auctionator's scan – " .. n .. " items" ..
+      (#unresolved > 0 and (" (" .. #unresolved .. " AH items without a name skipped)") or "") .. ".")
   end
+  dbg(string.format("Auctionator scan: %d items, %d needed found, %d without a name", keys, n, #unresolved))
   if rebuild and frame and frame:IsShown() then rebuild() end
 end
 
