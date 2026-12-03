@@ -26,6 +26,12 @@
 --   MarketHistory.PeriodAvg(name, n)        -> average of the daily lows of the last <n> calendar days
 -- Graph: a Graph button under the Writs / Crates buttons beside the AH draws the price curve.
 -- Auctionator: every scan Auctionator processes (Full Scan too) is copied in (/mh fullscan = on / off).
+-- Sales (v0.4.0): own AH trades from the mail invoices + estimated sales of everyone from two
+-- full scans (Scan button under Graph beside the AH, /mh scan, or Auctionator's Full Scan).
+--   MarketHistory.SoldPeriod(name, itemID, days) -> units, average unit price, lowest, highest
+--   MarketHistory.FullScan()                      -> start a full scan (every 5 min at most on Forever)
+-- Accounts: Tools\MergeAccounts.bat (WoW closed) copies every other account's data into this
+-- account's MarketHistory_Import addon; it is merged in at login (MERGE section).
 -- Commands: /mh  (show | graph | status | tooltip | minimap | minimaplock | fullscan | <item name>)
 
 local ADDON_NAME = ...
@@ -247,7 +253,9 @@ local function addToTooltip(tt, data)
   if not name or name == "" then return end
 
   local it = MH.Get(name)
+  local shown = false
   if it and it.last then
+    shown = true
     tt:AddLine(" ")
     tt:AddDoubleLine("|cff00ccffMarket price|r", money(it.last) .. (it.lastT and ("  |cff808080" .. ago(it.lastT) .. "|r") or ""), 1, 1, 1, 1, 1, 1)
     for _, p in ipairs(PERIODS) do
@@ -258,13 +266,17 @@ local function addToTooltip(tt, data)
     end
   else
     local cur, list = auctionatorData(id, link, PERIODS)
-    if not cur then return end
-    tt:AddLine(" ")
-    tt:AddDoubleLine("|cff00ccffMarket price|r |cff808080(Auctionator)|r", money(cur), 1, 1, 1, 1, 1, 1)
-    for _, e in ipairs(list) do
-      tt:AddDoubleLine("   " .. e[1] .. " |cff808080(" .. e[3] .. " d)|r", money(e[2]) .. pctText(cur, e[2]), 0.8, 0.8, 0.8, 1, 1, 1)
+    if cur then
+      shown = true
+      tt:AddLine(" ")
+      tt:AddDoubleLine("|cff00ccffMarket price|r |cff808080(Auctionator)|r", money(cur), 1, 1, 1, 1, 1, 1)
+      for _, e in ipairs(list) do
+        tt:AddDoubleLine("   " .. e[1] .. " |cff808080(" .. e[3] .. " d)|r", money(e[2]) .. pctText(cur, e[2]), 0.8, 0.8, 0.8, 1, 1, 1)
+      end
     end
   end
+  -- sales: estimated sales of everyone + your own trades (SALES section below)
+  if MH.SalesTooltip then MH.SalesTooltip(tt, name, id, not shown) end
   if tt.Show then tt:Show() end
 end
 
@@ -336,7 +348,7 @@ local function refreshWindow()
   local items, nd, obs, scans, first = stats()
   statusText:SetText(string.format("%d items · %d days · %d price records · %d scans%s",
     items, nd, obs, scans, first and (" · since " .. date("%d.%m.%Y", first)) or ""))
-  for i = 1, 2 do headLines[i]:SetText("") end
+  for i = 1, 3 do headLines[i]:SetText("") end
   win.header:Hide()
   for i = 1, ROWS do dayRows[i]:Hide() end
   if not shownItem or shownItem == "" then
@@ -356,6 +368,8 @@ local function refreshWindow()
     if avg then parts[#parts + 1] = p[2] .. " " .. money(avg) .. pctText(it.last, avg) end
   end
   headLines[2]:SetText(table.concat(parts, "     "))
+  if MH.SalesLine then headLines[3]:SetText(MH.SalesLine(it.n, it.id)) end
+  local soldDays = MH.SoldDays and MH.SoldDays(it.n, it.id) or {}
   win.header:Show()
   for i, e in ipairs(MH.Days(it.n, ROWS)) do
     local r = dayRows[i]
@@ -364,6 +378,8 @@ local function refreshWindow()
     r.c[3]:SetText(money(e.avg))
     r.c[4]:SetText(money(e.high))
     r.c[5]:SetText(tostring(e.avail))
+    local sd = soldDays[e.day]
+    r.c[6]:SetText(sd and (sd.c .. " |cff808080@|r " .. money(sd.s / sd.c)) or "|cff808080–|r")
     r:Show()
   end
 end
@@ -379,7 +395,7 @@ end
 local function createWindow()
   if win then return end
   win = CreateFrame("Frame", "MarketHistoryFrame", UIParent, "BackdropTemplate")
-  win:SetSize(470, 120 + ROWS * 16)
+  win:SetSize(600, 136 + ROWS * 16)
   win:SetPoint("CENTER")
   win:SetFrameStrata("HIGH")
   win:SetBackdrop({
@@ -417,7 +433,13 @@ local function createWindow()
     "Auctionator's Full Scan (and its other AH scans) is saved too: the lowest price and the amount of every item. /mh fullscan = on / off.",
     "#This window",
     "Type an item name and press Enter, or shift-click an item while the window is open.",
-    "Shows the market price (last price seen), the 3 / 7 / 30 day averages with % difference and the last 14 days: low, average, high and amount available.",
+    "Shows the market price (last price seen), the 3 / 7 / 30 day averages with % difference and the last 14 days: low, average, high, amount available and estimated sales.",
+    "#Sales",
+    "|cff00ccffYour trades|r: every \"Auction successful\" (sold) and \"Auction won\" (bought) mail is saved when you open the mailbox – exact amounts and prices. My trades button = list.",
+    "|cff00ccffSold (est.)|r: two full AH scans are compared. Listings that disappeared and could not just have expired count as sold. The server hides sellers, so a cancelled auction looks like a sale – treat it as an estimate.",
+    "Full scan: the Scan button beside the AH (or /mh scan), every 5 min at most. Auctionator's Full Scan counts too. /mh autoscan = scan automatically while the AH is open.",
+    "#Two accounts",
+    "Close WoW and run MergeAccounts.bat (MarketHistory\\Tools folder). At the next login every account gets the prices, trades and sales of the others.",
     "#Item tooltips",
     "Market price + its difference to the 3 / 7 / 30 day average of the daily lows. |cffff5050+ red|r = dearer than usual, |cff40ff40- green|r = cheaper. Items without own history use Auctionator's prices.",
     "#Minimap icon (coin)",
@@ -427,6 +449,8 @@ local function createWindow()
     "/mh status – totals   /mh tooltip – tooltip prices on / off",
     "/mh minimap | minimaplock – hide / lock the icon",
     "/mh fullscan – save Auctionator's scans on / off",
+    "/mh scan – full AH scan   /mh autoscan – automatic full scans on / off",
+    "/mh trades – your sales and purchases   /mh mail – show the raw mail data",
   })
 
   searchBox = CreateFrame("EditBox", "MarketHistorySearchBox", win, "InputBoxTemplate")
@@ -438,9 +462,14 @@ local function createWindow()
   local hint = win:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
   hint:SetPoint("LEFT", searchBox, "RIGHT", 8, 0)
   hint:SetText("Enter = show")
+  local tradesBtn = CreateFrame("Button", nil, win, "UIPanelButtonTemplate")
+  tradesBtn:SetSize(90, 20)
+  tradesBtn:SetPoint("TOPRIGHT", -14, -30)
+  tradesBtn:SetText("My trades")
+  tradesBtn:SetScript("OnClick", function() if MH.ToggleTrades then MH.ToggleTrades(win) end end)
 
   headLines = {}
-  for i = 1, 2 do
+  for i = 1, 3 do
     local fs = win:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     fs:SetPoint("TOPLEFT", 14, -56 - (i - 1) * 16)
     fs:SetPoint("RIGHT", win, "RIGHT", -14, 0)
@@ -448,11 +477,11 @@ local function createWindow()
     fs:SetWordWrap(false)
     headLines[i] = fs
   end
-  local colX = { 0, 84, 176, 268, 360 }
+  local colX = { 0, 84, 176, 268, 350, 420 }
   win.header = CreateFrame("Frame", nil, win)
-  win.header:SetSize(440, 16)
-  win.header:SetPoint("TOPLEFT", 14, -56 - 2 * 16)
-  for c, t in ipairs({ "Day", "Low", "Average", "High", "Available" }) do
+  win.header:SetSize(570, 16)
+  win.header:SetPoint("TOPLEFT", 14, -56 - 3 * 16)
+  for c, t in ipairs({ "Day", "Low", "Average", "High", "Available", "Sold (est.) @ price" }) do
     local fs = win.header:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     fs:SetPoint("LEFT", colX[c], 0)
     fs:SetText(t)
@@ -461,16 +490,16 @@ local function createWindow()
   dayRows = {}
   for i = 1, ROWS do
     local r = CreateFrame("Frame", nil, win)
-    r:SetSize(440, 16)
-    r:SetPoint("TOPLEFT", 14, -56 - 3 * 16 - (i - 1) * 16)
+    r:SetSize(570, 16)
+    r:SetPoint("TOPLEFT", 14, -56 - 4 * 16 - (i - 1) * 16)
     local bg = r:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.04 or 0)
     r.c = {}
-    for c = 1, 5 do
+    for c = 1, 6 do
       local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
       fs:SetPoint("LEFT", colX[c], 0)
-      fs:SetWidth(c == 5 and 70 or 88)
+      fs:SetWidth(c == 6 and 150 or (c == 5 and 66 or 88))
       fs:SetJustifyH("LEFT")
       r.c[c] = fs
     end
@@ -1057,8 +1086,10 @@ gev:SetScript("OnEvent", function(_, event)
     positionGraphButton()
     graphBtn:Show()
     C_Timer.After(0.1, positionGraphButton)
+    if MH.OnAHShow then MH.OnAHShow(graphBtn) end
   else
     if graphBtn then graphBtn:Hide() end
+    if MH.OnAHClosed then MH.OnAHClosed() end
     if graph and graph:IsShown() and not MarketHistoryDB.graphPos then graph:Hide() end
   end
 end)
@@ -1076,8 +1107,10 @@ local function atorNameOf(id)
   return n
 end
 
-local function saveAuctionatorScan(itemIndexes)
-  if MarketHistoryDB.noFullScan or type(itemIndexes) ~= "table" then return end
+local function saveAuctionatorScan(itemIndexes, src)
+  src = src or "Auctionator"
+  if type(itemIndexes) ~= "table" then return end
+  if src == "Auctionator" and MarketHistoryDB.noFullScan then return end
   -- take the plain item keys ("12345"); gear also has "g:id:ilvl" keys for the same item
   local list = {}
   for dbKey, info in pairs(itemIndexes) do
@@ -1101,7 +1134,7 @@ local function saveAuctionatorScan(itemIndexes)
       if not e then break end
       local name = atorNameOf(e[1])
       if name then
-        MH.Record(name, e[1], e[2], e[3], "Auctionator")
+        MH.Record(name, e[1], e[2], e[3], src)
         saved = saved + 1
       else
         if C_Item and C_Item.RequestLoadItemDataByID then pcall(C_Item.RequestLoadItemDataByID, e[1]) end
@@ -1120,7 +1153,7 @@ local function saveAuctionatorScan(itemIndexes)
       return
     end
     if total < 100 and not MarketHistoryDB.debug then return end -- small scans: no chat line
-    print_(string.format("|cff00ff00MarketHistory:|r saved %d prices from Auctionator's scan%s.", saved,
+    print_(string.format("|cff00ff00MarketHistory:|r saved %d prices from %s's scan%s.", saved, src,
       #retry > 0 and (" (" .. #retry .. " items without a name skipped)") or ""))
   end
   atorJob = C_Timer.NewTicker(0, step)
@@ -1135,6 +1168,767 @@ function hookAuctionator()
     local ok, err = pcall(saveAuctionatorScan, itemIndexes)
     if not ok and MarketHistoryDB.debug then print_("MarketHistory Auctionator: " .. tostring(err)) end
   end)
+end
+
+-- ================= SALES =================
+-- 1) Your own trades, exact: the invoice of every "Auction successful" (you sold) and
+--    "Auction won" (you bought) mail is saved once when the mailbox shows it.
+--      realm.trades = { { time, "s" / "b", item name, quantity, total copper, AH cut, other player }, ... }
+-- 2) Everyone's sales, estimated: two full AH scans (C_AuctionHouse.ReplicateItems – the Scan
+--    button, /mh scan, or Auctionator's Full Scan) are compared. Listings (same item, amount and
+--    buyout) that disappeared and could not just have expired (time left band) count as sold.
+--    Forever hides the sellers, so a cancelled auction looks like a sale: it is an estimate.
+--      realm.sold[itemID] = { [YYYYMMDD] = { c = units, s = copper total, l = lowest, h = highest unit price } }
+--      realm.snap = { t = time, k = { ["id:count:buyout"] = n or { n, short, medium, long } } }
+local SCAN_GAP = 300      -- Forever allows a full scan every 5 minutes (retail: 15)
+local MAX_DIFF = 12 * 3600 -- scans further apart than this are not compared (anything could have expired)
+local scanJob, lastProcessed, ownScan, pendingTimer
+local ahOpen, scanBtn, autoTicker
+local newTrades = 0
+
+-- time-left band of a full scan row: 1 short (<30 min), 2 medium (<2 h), 3 long (<12 h), 4 very long
+local function bandOf(i)
+  local f = C_AuctionHouse and C_AuctionHouse.GetReplicateItemTimeLeft
+  if not f then return nil end
+  local ok, v = pcall(f, i)
+  if not ok or type(v) ~= "number" then return nil end
+  local E = Enum and Enum.AuctionHouseTimeLeftBand
+  if E and E.Short ~= nil then
+    if v == E.Short then return 1 elseif v == E.Medium then return 2 elseif v == E.Long then return 3 end
+    return 4
+  end
+  return math.min(math.max(v + 1, 1), 4)
+end
+
+local function itemIdOf(name, id)
+  if id then return id end
+  local it = name and MH.Get(name)
+  if it and it.id then return it.id end
+  if name and GetItemInfoC then
+    local _, link = GetItemInfoC(name)
+    return link and tonumber(link:match("item:(%d+)"))
+  end
+end
+
+local function addSold(r, id, unit, units, day)
+  r.sold = r.sold or {}
+  local s = r.sold[id]
+  if not s then s = {}; r.sold[id] = s end
+  local e = s[day]
+  if not e then e = { c = 0, s = 0 }; s[day] = e end
+  e.c = e.c + units
+  e.s = e.s + math.floor(unit * units + 0.5)
+  unit = math.floor(unit + 0.5)
+  if not e.l or unit < e.l then e.l = unit end
+  if not e.h or unit > e.h then e.h = unit end
+end
+
+local function entryOf(v)
+  if type(v) == "number" then return v, 0, 0, 0 end
+  return v[1] or 0, v[2] or 0, v[3] or 0, v[4] or 0
+end
+
+local function finishScan(cur, prices, now, total, bandsKnown)
+  local r = db()
+  local prev = r.snap
+  local snap, nkeys = {}, 0
+  for k, e in pairs(cur) do
+    nkeys = nkeys + 1
+    snap[k] = (e[2] == 0 and e[3] == 0 and e[4] == 0) and e[1] or e
+  end
+  local msg
+  if prev and prev.t and type(prev.k) == "table" then
+    local dt = now - prev.t
+    if dt < 240 then
+      msg = "same scan as a moment ago – nothing compared."
+    elseif dt > MAX_DIFF then
+      msg = string.format("the previous full scan is %s old – too old to compare. Scan again in 5+ min to see what sells.", (ago(prev.t):gsub(" ago", "")))
+    else
+      local day = dayOf(prev.t + math.floor(dt / 2))
+      local units, items, copper = 0, {}, 0
+      for k, v in pairs(prev.k) do
+        local n, b1, b2, b3 = entryOf(v)
+        local c = cur[k]
+        local gone = n - (c and c[1] or 0)
+        if gone > 0 then
+          local expired = b1 -- short ones may have run out by now
+          if dt > 1800 then expired = expired + b2 end
+          if dt > 7200 then expired = expired + b3 end
+          local sold = gone - expired
+          if sold > 0 then
+            local id, count, buyout = k:match("^(%d+):(%d+):(%d+)$")
+            id, count, buyout = tonumber(id), tonumber(count), tonumber(buyout)
+            if id and count and buyout and count > 0 then
+              addSold(r, id, buyout / count, sold * count, day)
+              units, copper = units + sold * count, copper + sold * buyout
+              items[id] = true
+            end
+          end
+        end
+      end
+      local ni = 0
+      for _ in pairs(items) do ni = ni + 1 end
+      msg = string.format("sold (est.) since the last scan %s: %d pcs of %d items, %s in total.",
+        ago(prev.t), units, ni, money(copper))
+    end
+  else
+    msg = "first full scan saved – the next one (in 5+ min) shows what sold in between."
+  end
+  r.snap = { t = now, k = snap, n = total, bands = bandsKnown or nil }
+  r.scans[#r.scans + 1] = { t = now, last = now, src = ownScan and "FullScan" or "FullScan (Auctionator)", n = total }
+  print_(string.format("|cff00ff00MarketHistory:|r full scan %d listings – %s", total, msg))
+  if not bandsKnown then
+    print_("|cffffff00MarketHistory: the server gives no time left for the listings, so expired auctions count as sold too.|r")
+  end
+  -- our own scan also goes into the price history (Auctionator's own scans are saved by its hook)
+  if ownScan then
+    local list = {}
+    for id, pl in pairs(prices) do list[tostring(id)] = { { price = math.floor(pl.price + 0.5), available = pl.available } } end
+    saveAuctionatorScan(list, "FullScan")
+  end
+  ownScan = false
+  if win and win:IsShown() then refreshWindow() end
+end
+
+local function processReplicate()
+  local AH = C_AuctionHouse
+  if scanJob or not (AH and AH.GetNumReplicateItems and AH.GetReplicateItemInfo) then return end
+  local total = AH.GetNumReplicateItems() or 0
+  if total == 0 then return end
+  local now = time()
+  if lastProcessed and now - lastProcessed < 240 then return end -- the same scan again
+  lastProcessed = now
+  MarketHistoryDB.lastFullScan = now
+  local cur, prices, i, bandsKnown = {}, {}, 0, false
+  scanJob = C_Timer.NewTicker(0, function(t)
+    -- the AH closed or the list changed while reading: throw the half read scan away
+    if not ahOpen or (AH.GetNumReplicateItems() or 0) ~= total then
+      t:Cancel(); scanJob, lastProcessed, ownScan = nil, nil, false
+      print_("|cffffff00MarketHistory: full scan reading stopped (the AH was closed) – nothing saved.|r")
+      return
+    end
+    local stop = math.min(i + 3000, total)
+    for k = i, stop - 1 do
+      local _, _, count, _, _, _, _, _, _, buyout, _, _, _, _, _, _, id = AH.GetReplicateItemInfo(k)
+      if id and buyout and buyout > 0 and count and count > 0 then
+        local key = id .. ":" .. count .. ":" .. buyout
+        local e = cur[key]
+        if not e then e = { 0, 0, 0, 0 }; cur[key] = e end
+        e[1] = e[1] + 1
+        local b = bandOf(k)
+        if b then
+          bandsKnown = true
+          if b < 4 then e[b + 1] = e[b + 1] + 1 end
+        end
+        local unit = buyout / count
+        local pl = prices[id]
+        if not pl then pl = { price = unit, available = 0 }; prices[id] = pl end
+        if unit < pl.price then pl.price = unit end
+        pl.available = pl.available + count
+      end
+    end
+    i = stop
+    if i < total then return end
+    t:Cancel()
+    scanJob = nil
+    local ok, err = pcall(finishScan, cur, prices, now, total, bandsKnown)
+    if not ok then print_("|cffff0000MarketHistory full scan error:|r " .. tostring(err)) end
+  end)
+end
+
+local function scanWait()
+  local last = math.max(MarketHistoryDB.lastScanCall or 0, MarketHistoryDB.lastFullScan or 0)
+  return math.max(0, SCAN_GAP - (time() - last))
+end
+
+function MH.FullScan(quiet)
+  if not ahOpen then
+    if not quiet then print_("|cffffff00MarketHistory: open the Auction House first.|r") end
+    return
+  end
+  if not (C_AuctionHouse and C_AuctionHouse.ReplicateItems) then
+    if not quiet then print_("|cffff0000MarketHistory: this client has no full scan.|r") end
+    return
+  end
+  if scanJob then return end
+  local wait = scanWait()
+  if wait > 0 then
+    if not quiet then print_(string.format("|cffffff00MarketHistory: a full scan is possible again in %d min.|r", math.ceil(wait / 60))) end
+    return
+  end
+  local called = time()
+  MarketHistoryDB.lastScanCall = called
+  ownScan = true
+  lastProcessed = nil
+  C_AuctionHouse.ReplicateItems()
+  print_("|cff00ff00MarketHistory:|r full scan started – the game may freeze for a moment.")
+  -- no answer: the server did not allow the scan yet
+  C_Timer.After(45, function()
+    if MarketHistoryDB.lastScanCall == called and (MarketHistoryDB.lastFullScan or 0) < called and not scanJob then
+      ownScan = false
+      MarketHistoryDB.lastScanCall = nil
+      print_("|cffffff00MarketHistory: the server did not answer the full scan – it was too soon, try again in a few minutes.|r")
+    end
+  end)
+end
+
+local rf = CreateFrame("Frame")
+rf:RegisterEvent("REPLICATE_ITEM_LIST_UPDATE")
+rf:SetScript("OnEvent", function()
+  if not MarketHistoryDB then return end
+  if pendingTimer then pendingTimer:Cancel() end
+  pendingTimer = C_Timer.NewTimer(1.5, function()
+    pendingTimer = nil
+    local ok, err = pcall(processReplicate)
+    if not ok then scanJob = nil; print_("|cffff0000MarketHistory full scan error:|r " .. tostring(err)) end
+  end)
+end)
+
+-- ---- reading the results ----
+-- units, average unit price, lowest, highest of the estimated sales in the last <days> calendar days
+function MH.SoldPeriod(name, id, days)
+  id = itemIdOf(name, id)
+  local s = id and db().sold and db().sold[id]
+  if not s then return nil end
+  local now, c, sum, lo, hi = time(), 0, 0, nil, nil
+  for i = 0, days - 1 do
+    local e = s[dayOf(now - i * 86400)]
+    if e and e.c > 0 then
+      c, sum = c + e.c, sum + e.s
+      if not lo or e.l < lo then lo = e.l end
+      if not hi or e.h > hi then hi = e.h end
+    end
+  end
+  if c > 0 then return c, sum / c, lo, hi end
+end
+
+function MH.SoldDays(name, id)
+  id = itemIdOf(name, id)
+  return (id and db().sold and db().sold[id]) or {}
+end
+
+-- your newest sale and purchase of an item, and the totals of the last <days> days
+local function myTrades(name, days)
+  local r = db()
+  if not (r.trades and name) then return nil end
+  local k = name:lower()
+  local from = time() - (days or 30) * 86400
+  local lastS, lastB, sq, sc, bq, bc = nil, nil, 0, 0, 0, 0
+  for _, t in ipairs(r.trades) do
+    if t[3]:lower() == k then
+      if t[2] == "s" then
+        if not lastS or t[1] > lastS[1] then lastS = t end
+        if t[1] >= from then sq, sc = sq + t[4], sc + t[5] end
+      else
+        if not lastB or t[1] > lastB[1] then lastB = t end
+        if t[1] >= from then bq, bc = bq + t[4], bc + t[5] end
+      end
+    end
+  end
+  return lastS, lastB, sq, sc, bq, bc
+end
+
+local function tradeText(t)
+  return t[4] .. " pcs @ " .. money(t[5] / math.max(t[4], 1)) .. "  |cff808080" .. ago(t[1]) .. "|r"
+end
+
+function MH.SalesTooltip(tt, name, id, needSpacer)
+  local u7, a7 = MH.SoldPeriod(name, id, 7)
+  local u30, a30
+  if not u7 then u30, a30 = MH.SoldPeriod(name, id, 30) end
+  local lastS, lastB = myTrades(name)
+  if not (u7 or u30 or lastS or lastB) then return end
+  if needSpacer then tt:AddLine(" ") end
+  if u7 then
+    tt:AddDoubleLine("|cff00ccffSold (est.)|r last 7 days", u7 .. " pcs @ " .. money(a7), 1, 1, 1, 1, 1, 1)
+  elseif u30 then
+    tt:AddDoubleLine("|cff00ccffSold (est.)|r last month", u30 .. " pcs @ " .. money(a30), 1, 1, 1, 1, 1, 1)
+  end
+  if lastS then tt:AddDoubleLine("   Your last sale", tradeText(lastS), 0.8, 0.8, 0.8, 1, 1, 1) end
+  if lastB then tt:AddDoubleLine("   Your last purchase", tradeText(lastB), 0.8, 0.8, 0.8, 1, 1, 1) end
+end
+
+function MH.SalesLine(name, id)
+  local parts = {}
+  local u7, a7, lo, hi = MH.SoldPeriod(name, id, 7)
+  if u7 then
+    parts[#parts + 1] = "|cff00ccffSold (est.) 7 d|r " .. u7 .. " pcs @ " .. money(a7)
+      .. (lo ~= hi and (" |cff808080(" .. money(lo) .. " – " .. money(hi) .. ")|r") or "")
+  else
+    parts[#parts + 1] = "|cff808080Sold (est.): no data – full scans needed (Scan button beside the AH)|r"
+  end
+  local lastS, lastB = myTrades(name)
+  if lastS then parts[#parts + 1] = "you sold " .. tradeText(lastS) end
+  if lastB then parts[#parts + 1] = "you bought " .. tradeText(lastB) end
+  return table.concat(parts, "     ")
+end
+
+-- ---- own trades from the mailbox ----
+local function mailTime(i)
+  local daysLeft = select(7, GetInboxHeaderInfo(i))
+  if type(daysLeft) == "number" then return time() - math.floor((30 - daysLeft) * 86400 + 0.5) end
+  return time()
+end
+
+local function readMail(i)
+  if not (GetInboxInvoiceInfo and i and i > 0) then return end
+  local t = { GetInboxInvoiceInfo(i) }
+  local kind, item = t[1], t[2]
+  if (kind ~= "seller" and kind ~= "buyer") or type(item) ~= "string" or item == "" then return end
+  local total = tonumber(t[4]) or 0
+  if total <= 0 then return end
+  local q11, q10 = tonumber(t[11]) or 0, tonumber(t[10]) or 0
+  local qty = q11 > 0 and q11 or (q10 > 0 and q10 or 1)
+  local cut = kind == "seller" and (tonumber(t[7]) or 0) or 0
+  local at = mailTime(i)
+  local kk = kind == "seller" and "s" or "b"
+  local key = kk .. "|" .. item:lower() .. "|" .. qty .. "|" .. total
+  local r = db()
+  r.trades = r.trades or {}
+  r.tradeKeys = r.tradeKeys or {}
+  local seen = r.tradeKeys[key]
+  if seen then
+    for _, ts in ipairs(seen) do if math.abs(ts - at) < 900 then return end end -- saved already
+  else
+    seen = {}
+    r.tradeKeys[key] = seen
+  end
+  seen[#seen + 1] = at
+  r.trades[#r.trades + 1] = { at, kk, item, qty, total, cut, type(t[3]) == "string" and t[3] ~= "" and t[3] or nil }
+  newTrades = newTrades + 1
+end
+
+local mailTimer
+local function readInbox()
+  if not GetInboxNumItems then return end
+  newTrades = 0
+  for i = 1, GetInboxNumItems() do pcall(readMail, i) end
+  if newTrades > 0 then
+    print_(string.format("|cff00ff00MarketHistory:|r saved %d new AH trade%s from the mail (/mh trades).", newTrades, newTrades == 1 and "" or "s"))
+    if MH.RefreshTrades then MH.RefreshTrades() end
+  end
+end
+
+local mf = CreateFrame("Frame")
+mf:RegisterEvent("MAIL_INBOX_UPDATE")
+mf:RegisterEvent("PLAYER_LOGIN")
+mf:SetScript("OnEvent", function(_, event)
+  if event == "PLAYER_LOGIN" then
+    -- forget dedupe keys of mails that can't exist any more (AH mail lasts 30 days)
+    local r = db()
+    local old = time() - 35 * 86400
+    for k, list in pairs(r.tradeKeys or {}) do
+      for i = #list, 1, -1 do if list[i] < old then table.remove(list, i) end end
+      if #list == 0 then r.tradeKeys[k] = nil end
+    end
+    -- taking the money / item or deleting a mail: read it first (still there right after the call)
+    if hooksecurefunc then
+      for _, fn in ipairs({ "TakeInboxMoney", "TakeInboxItem", "AutoLootMailItem", "DeleteInboxItem" }) do
+        if _G[fn] then hooksecurefunc(fn, function(i) newTrades = 0; pcall(readMail, i) end) end
+      end
+    end
+    return
+  end
+  if mailTimer then mailTimer:Cancel() end
+  mailTimer = C_Timer.NewTimer(0.3, function() mailTimer = nil; readInbox() end)
+end)
+
+function MH.DumpMail()
+  if not (GetInboxNumItems and GetInboxNumItems() > 0) then
+    print_("|cffffff00MarketHistory: open the mailbox first.|r")
+    return
+  end
+  local found = 0
+  for i = 1, GetInboxNumItems() do
+    local t = { GetInboxInvoiceInfo(i) }
+    if t[1] then
+      found = found + 1
+      local parts = {}
+      for k = 1, 12 do parts[#parts + 1] = k .. "=" .. tostring(t[k]) end
+      print_("|cffffd100mail " .. i .. ":|r " .. table.concat(parts, "  "))
+    end
+  end
+  if found == 0 then print_("|cffffff00MarketHistory: no AH invoice mails in the mailbox.|r") end
+end
+
+-- ---- My trades window ----
+local tw, twRows, twOffset, twSum = nil, {}, 0, nil
+local TW_ROWS = 16
+local twCols = { { "Date", 0, 78 }, { "", 80, 46 }, { "Item", 128, 170 }, { "Qty", 300, 40 }, { "Each", 342, 90 }, { "Total", 434, 110 } }
+
+local function tradesSorted()
+  local list = {}
+  for _, t in ipairs(db().trades or {}) do list[#list + 1] = t end
+  table.sort(list, function(a, b) return a[1] > b[1] end)
+  return list
+end
+
+function MH.RefreshTrades()
+  if not (tw and tw:IsShown()) then return end
+  local list = tradesSorted()
+  twOffset = math.max(0, math.min(twOffset, #list - TW_ROWS))
+  for i = 1, TW_ROWS do
+    local r, t = twRows[i], list[i + twOffset]
+    if t then
+      local net = t[2] == "s" and (t[5] - (t[6] or 0)) or t[5]
+      r.c[1]:SetText(date("%d.%m. %H:%M", t[1]))
+      r.c[2]:SetText(t[2] == "s" and "|cff40ff40Sold|r" or "|cffff8040Bought|r")
+      r.c[3]:SetText(t[3])
+      r.c[4]:SetText(tostring(t[4]))
+      r.c[5]:SetText(money(t[5] / math.max(t[4], 1)))
+      r.c[6]:SetText(money(net))
+      r.item = t[3]
+      r.data = t
+      r:Show()
+    else
+      r:Hide()
+    end
+  end
+  local from, sc, bc, sn, bn = time() - 30 * 86400, 0, 0, 0, 0
+  for _, t in ipairs(list) do
+    if t[1] >= from then
+      if t[2] == "s" then sc, sn = sc + t[5] - (t[6] or 0), sn + 1 else bc, bn = bc + t[5], bn + 1 end
+    end
+  end
+  twSum:SetText(#list == 0 and "|cff808080No trades yet – open the mailbox when you have AH mail.|r"
+    or string.format("Last 30 d: sold %d× for %s (after AH cut)   bought %d× for %s   ·  %d trades saved",
+      sn, money(sc), bn, money(bc), #list))
+end
+
+local function createTrades()
+  if tw then return end
+  tw = CreateFrame("Frame", "MarketHistoryTradesFrame", UIParent, "BackdropTemplate")
+  tw:SetSize(574, 90 + TW_ROWS * 16)
+  tw:SetPoint("CENTER")
+  tw:SetFrameStrata("HIGH")
+  tw:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 16,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 },
+  })
+  tw:SetBackdropColor(0.06, 0.06, 0.06, 1)
+  local solid = tw:CreateTexture(nil, "BACKGROUND", nil, -8)
+  solid:SetPoint("TOPLEFT", 4, -4)
+  solid:SetPoint("BOTTOMRIGHT", -4, 4)
+  solid:SetColorTexture(0.06, 0.06, 0.06, 1)
+  tw:SetMovable(true)
+  tw:SetClampedToScreen(true)
+  tw:EnableMouse(true)
+  tw:EnableMouseWheel(true)
+  tw:RegisterForDrag("LeftButton")
+  tw:SetScript("OnDragStart", function(self) self:StartMoving() end)
+  tw:SetScript("OnDragStop", function(self)
+    self:StopMovingOrSizing()
+    local p, _, rp, x, y = self:GetPoint()
+    MarketHistoryDB.tradesPos = { p, rp, x, y }
+  end)
+  tw:SetScript("OnMouseWheel", function(_, d) twOffset = twOffset - d * 3; MH.RefreshTrades() end)
+  tw:SetScript("OnShow", function() twOffset = 0; MH.RefreshTrades() end)
+  if UISpecialFrames then table.insert(UISpecialFrames, "MarketHistoryTradesFrame") end
+
+  local title = tw:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  title:SetPoint("TOPLEFT", 12, -10)
+  title:SetText("My AH trades")
+  local close = CreateFrame("Button", nil, tw, "UIPanelCloseButton")
+  close:SetSize(22, 22)
+  close:SetPoint("TOPRIGHT", -2, -2)
+  addHelpButton(tw, close, "My AH trades – help", {
+    "Every \"Auction successful\" (sold) and \"Auction won\" (bought) mail is saved once when you open the mailbox – also when you take the money or delete the mail.",
+    "Total of a sale = what you get after the AH cut. Each = the buyer's price per piece.",
+    "Mouse wheel: scroll.  Click a row: price history of the item.",
+    "If the amounts look wrong, open the mailbox and type /mh mail – it shows the raw mail data.",
+  })
+  local head = CreateFrame("Frame", nil, tw)
+  head:SetSize(550, 16)
+  head:SetPoint("TOPLEFT", 14, -34)
+  for _, c in ipairs(twCols) do
+    local fs = head:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    fs:SetPoint("LEFT", c[2], 0)
+    fs:SetText(c[1])
+  end
+  for i = 1, TW_ROWS do
+    local r = CreateFrame("Button", nil, tw)
+    r:SetSize(550, 16)
+    r:SetPoint("TOPLEFT", 14, -50 - (i - 1) * 16)
+    local bg = r:CreateTexture(nil, "BACKGROUND")
+    bg:SetAllPoints()
+    bg:SetColorTexture(1, 1, 1, (i % 2 == 0) and 0.04 or 0)
+    r:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    r.c = {}
+    for k, c in ipairs(twCols) do
+      local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+      fs:SetPoint("LEFT", c[2], 0)
+      fs:SetWidth(c[3])
+      fs:SetJustifyH("LEFT")
+      fs:SetWordWrap(false)
+      r.c[k] = fs
+    end
+    r:SetScript("OnClick", function(self) if self.item then createWindow(); showItem(self.item) end end)
+    r:SetScript("OnEnter", function(self)
+      local t = self.data
+      if not t then return end
+      GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+      GameTooltip:SetText(t[3], 1, 0.82, 0)
+      GameTooltip:AddDoubleLine(t[2] == "s" and "Sold" or "Bought", date("%d.%m.%Y %H:%M", t[1]), 1, 1, 1, 1, 1, 1)
+      GameTooltip:AddDoubleLine("Amount", tostring(t[4]), 1, 1, 1, 1, 1, 1)
+      GameTooltip:AddDoubleLine("Price", money(t[5]), 1, 1, 1, 1, 1, 1)
+      if t[2] == "s" then
+        GameTooltip:AddDoubleLine("AH cut", money(t[6] or 0), 1, 1, 1, 1, 1, 1)
+        GameTooltip:AddDoubleLine("You got", money(t[5] - (t[6] or 0)), 1, 1, 1, 0.3, 1, 0.3)
+      end
+      if t[7] then GameTooltip:AddDoubleLine(t[2] == "s" and "Buyer" or "Seller", t[7], 1, 1, 1, 1, 1, 1) end
+      GameTooltip:AddLine("Click: price history", 0.5, 0.8, 1)
+      GameTooltip:Show()
+    end)
+    r:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    r:Hide()
+    twRows[i] = r
+  end
+  twSum = tw:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  twSum:SetPoint("BOTTOMLEFT", 14, 12)
+  twSum:SetPoint("RIGHT", tw, "RIGHT", -14, 0)
+  twSum:SetJustifyH("LEFT")
+  if MarketHistoryDB.tradesPos then
+    local p = MarketHistoryDB.tradesPos
+    tw:ClearAllPoints()
+    tw:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+  end
+  tw:Hide()
+end
+
+function MH.ToggleTrades(anchor)
+  createTrades()
+  if tw:IsShown() then tw:Hide() return end
+  if anchor and not MarketHistoryDB.tradesPos then
+    tw:ClearAllPoints()
+    tw:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 6, 0)
+  end
+  tw:Show()
+end
+
+-- ---- Scan button beside the AH (under Graph) ----
+local function createScanButton(graphButton)
+  if scanBtn then return end
+  scanBtn = CreateFrame("Button", "MarketHistoryScanButton", UIParent, "BackdropTemplate")
+  scanBtn:SetSize(40, 40)
+  scanBtn:SetFrameStrata("HIGH")
+  scanBtn:SetBackdrop({
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 12,
+    insets = { left = 3, right = 3, top = 3, bottom = 3 },
+  })
+  scanBtn:SetBackdropColor(0.06, 0.06, 0.06, 1)
+  local icon = scanBtn:CreateTexture(nil, "ARTWORK")
+  icon:SetPoint("TOPLEFT", 4, -4)
+  icon:SetPoint("BOTTOMRIGHT", -4, 4)
+  icon:SetTexture("Interface\\Icons\\INV_Misc_Note_05")
+  icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+  scanBtn.icon = icon
+  scanBtn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
+  local lab = scanBtn:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+  lab:SetPoint("TOP", scanBtn, "BOTTOM", 0, -1)
+  scanBtn.lab = lab
+  scanBtn:SetPoint("TOP", graphButton, "BOTTOM", 0, -20)
+  scanBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  scanBtn:SetScript("OnClick", function(self, button)
+    if button == "RightButton" then MH.ToggleTrades(self) else MH.FullScan() end
+  end)
+  scanBtn:SetScript("OnEnter", function(self)
+    local r = db()
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText("Full scan + sales")
+    if r.snap and r.snap.t then
+      GameTooltip:AddDoubleLine("Last full scan", ago(r.snap.t) .. " (" .. (r.snap.n or 0) .. ")", 1, 1, 1, 1, 1, 1)
+    end
+    local w = scanWait()
+    GameTooltip:AddDoubleLine("Next scan", w > 0 and (math.ceil(w / 60) .. " min") or "|cff40ff40ready|r", 1, 1, 1, 1, 1, 1)
+    GameTooltip:AddDoubleLine("Automatic", MarketHistoryDB.autoScan and "on" or "off (/mh autoscan)", 1, 1, 1, 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine("Left click: full scan (every 5 min)", 1, 1, 1)
+    GameTooltip:AddLine("Right click: my AH trades", 1, 1, 1)
+    GameTooltip:AddLine("Two scans 5 min – 12 h apart show what sold.", 0.7, 0.7, 0.7, true)
+    GameTooltip:Show()
+  end)
+  scanBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+  scanBtn:SetScript("OnUpdate", function(self, el)
+    self.t = (self.t or 0) + el
+    if self.t < 1 then return end
+    self.t = 0
+    local w = scanWait()
+    self.lab:SetText(scanJob and "Reading" or (w > 0 and (math.ceil(w / 60) .. " min") or "Scan"))
+    self.icon:SetDesaturated(w > 0 or scanJob ~= nil)
+  end)
+end
+
+function MH.OnAHShow(graphButton)
+  ahOpen = true
+  createScanButton(graphButton)
+  scanBtn:Show()
+  if autoTicker then autoTicker:Cancel() end
+  autoTicker = C_Timer.NewTicker(30, function() if MarketHistoryDB.autoScan then MH.FullScan(true) end end)
+  if MarketHistoryDB.autoScan then C_Timer.After(3, function() MH.FullScan(true) end) end
+end
+
+function MH.OnAHClosed()
+  ahOpen = false
+  if scanBtn then scanBtn:Hide() end
+  if autoTicker then autoTicker:Cancel(); autoTicker = nil end
+end
+
+function MH.SalesStatus()
+  local r = db()
+  local items = 0
+  for _ in pairs(r.sold or {}) do items = items + 1 end
+  print_(string.format("|cffffff00  Sales:|r last full scan %s, sold estimates for %d items, %d own trades saved, automatic scans %s",
+    r.snap and r.snap.t and (ago(r.snap.t) .. " (" .. (r.snap.n or 0) .. " listings" .. (r.snap.bands and "" or ", no time left") .. ")") or "never",
+    items, #(r.trades or {}), MarketHistoryDB.autoScan and "on" or "off"))
+  print_("|cffffff00  /mh scan|r full scan   |cffffff00/mh autoscan|r automatic on/off   |cffffff00/mh trades|r my trades   |cffffff00/mh mail|r raw mail data")
+end
+
+-- ================= MERGE (other accounts) =================
+-- Tools\MergeAccounts.bat (run with WoW closed) puts the MarketHistory data of your other
+-- accounts into MarketHistoryImportDB (the MarketHistory_Import addon) as { [1] = their db, ... }.
+-- At login it is merged into this account's data and cleared. Running it again adds nothing twice.
+--BEGIN MERGE
+local function mergeRealm(r, o, st)
+  r.items = r.items or {}
+  for k, it in pairs(o.items or {}) do
+    local m = r.items[k]
+    if not m then
+      r.items[k] = it
+      st.items = st.items + 1
+    else
+      m.id = m.id or it.id
+      if it.lastT and (not m.lastT or it.lastT > m.lastT) then m.last, m.lastT = it.last, it.lastT end
+      if it.seen and (not m.seen or it.seen > m.seen) then m.seen = it.seen end
+      m.d = m.d or {}
+      for day, e in pairs(it.d or {}) do
+        local me = m.d[day]
+        if not me then
+          m.d[day] = e
+        else
+          if (e.c or 0) > (me.c or 0) then me.s, me.c = e.s, e.c end
+          if e.l and (not me.l or e.l < me.l) then me.l = e.l end
+          if e.h and (not me.h or e.h > me.h) then me.h = e.h end
+          if e.a and (not me.a or e.a > me.a) then me.a = e.a end
+          if e.z and (not me.z or e.z > me.z) then me.z = e.z end
+        end
+      end
+      if type(it.o) == "table" and #it.o > 0 then
+        m.o = m.o or {}
+        local have, added = {}, false
+        for _, x in ipairs(m.o) do have[x[1]] = true end
+        for _, x in ipairs(it.o) do
+          if x[1] and not have[x[1]] then
+            m.o[#m.o + 1] = x
+            have[x[1]] = true
+            added = true
+            st.obs = st.obs + 1
+          end
+        end
+        if added then table.sort(m.o, function(a, b) return a[1] < b[1] end) end
+      end
+    end
+  end
+  -- scans
+  r.scans = r.scans or {}
+  local have = {}
+  for _, sc in ipairs(r.scans) do have[tostring(sc.t) .. (sc.src or "")] = true end
+  local added = false
+  for _, sc in ipairs(o.scans or {}) do
+    local key = tostring(sc.t) .. (sc.src or "")
+    if sc.t and not have[key] then
+      r.scans[#r.scans + 1] = sc
+      have[key] = true
+      added = true
+    end
+  end
+  if added then table.sort(r.scans, function(a, b) return (a.t or 0) < (b.t or 0) end) end
+  -- own trades (the other account's sales and purchases)
+  if type(o.trades) == "table" then
+    r.trades = r.trades or {}
+    local function same(a, b)
+      return a[2] == b[2] and a[4] == b[4] and a[5] == b[5] and math.abs((a[1] or 0) - (b[1] or 0)) < 900
+        and tostring(a[3]):lower() == tostring(b[3]):lower()
+    end
+    local addedT = false
+    for _, t in ipairs(o.trades) do
+      local dup = false
+      for _, m in ipairs(r.trades) do if same(m, t) then dup = true break end end
+      if not dup then
+        r.trades[#r.trades + 1] = t
+        st.trades = st.trades + 1
+        addedT = true
+      end
+    end
+    if addedT then table.sort(r.trades, function(a, b) return (a[1] or 0) < (b[1] or 0) end) end
+    r.tradeKeys = r.tradeKeys or {}
+    for k, list in pairs(o.tradeKeys or {}) do
+      local mine = r.tradeKeys[k]
+      if not mine then mine = {}; r.tradeKeys[k] = mine end
+      for _, ts in ipairs(list) do
+        local dup = false
+        for _, x in ipairs(mine) do if math.abs(x - ts) < 900 then dup = true break end end
+        if not dup then mine[#mine + 1] = ts end
+      end
+    end
+  end
+  -- estimated sales: per item and day the bigger count (both accounts may have seen the same scans)
+  if type(o.sold) == "table" then
+    r.sold = r.sold or {}
+    for id, days in pairs(o.sold) do
+      local mine = r.sold[id]
+      if not mine then
+        r.sold[id] = days
+        st.sold = st.sold + 1
+      else
+        for day, e in pairs(days) do
+          local me = mine[day]
+          if not me or (e.c or 0) > (me.c or 0) then mine[day] = e end
+        end
+      end
+    end
+  end
+  -- the newest full scan is the one to compare the next scan against
+  if type(o.snap) == "table" and o.snap.t and (not r.snap or not r.snap.t or o.snap.t > r.snap.t) then r.snap = o.snap end
+end
+
+-- root = this account's MarketHistoryDB, mine = this account's realm table, imports = { otherDB, ... }
+local function mergeImports(root, mine, imports)
+  local st = { accounts = 0, items = 0, obs = 0, trades = 0, sold = 0 }
+  for _, other in ipairs(imports) do
+    if type(other) == "table" and type(other.realms) == "table" then
+      st.accounts = st.accounts + 1
+      for rk, o in pairs(other.realms) do
+        if type(o) == "table" then
+          local target = mine
+          if rk ~= "" and rk ~= "default" and root.realms[rk] ~= mine and GetRealmName and rk ~= GetRealmName() then
+            root.realms[rk] = root.realms[rk] or { items = {}, scans = {} }
+            target = root.realms[rk]
+          end
+          mergeRealm(target, o, st)
+        end
+      end
+    end
+  end
+  return st
+end
+--END MERGE
+
+local function mergeAccounts()
+  local imp = MarketHistoryImportDB
+  if type(imp) ~= "table" then return end
+  MarketHistoryImportDB = nil -- saved empty at logout: merged once
+  local list = {}
+  for _, v in ipairs(imp) do list[#list + 1] = v end
+  if imp.realms then list[#list + 1] = imp end -- a plain copied db
+  if #list == 0 then return end
+  local mine = db()
+  local st = mergeImports(MarketHistoryDB, mine, list)
+  print_(string.format("|cff00ff00MarketHistory:|r merged %d other account%s – %d new items, %d price records, %d trades, %d items with sales.",
+    st.accounts, st.accounts == 1 and "" or "s", st.items, st.obs, st.trades, st.sold))
 end
 
 -- ================= COMMANDS =================
@@ -1153,6 +1947,7 @@ SlashCmdList["MARKETHISTORY"] = function(cmd)
       items, nd, obs, scans, first and (", since " .. date("%d.%m.%Y", first)) or "", MH.hook or "?"))
     print_("|cffffff00  /mh|r window   |cffffff00/mh Item Name|r history   |cffffff00/mh tooltip|r tooltip lines on/off")
     print_("|cffffff00  /mh minimap | minimaplock|r hide / lock the icon   |cffffff00/mh graph|r price graph")
+    if MH.SalesStatus then MH.SalesStatus() end
   elseif lower == "tooltip" then
     MarketHistoryDB.noTooltip = not MarketHistoryDB.noTooltip or nil
     print_("|cffffff00MarketHistory: tooltip lines " .. (MarketHistoryDB.noTooltip and "off" or "on") .. ".|r")
@@ -1165,6 +1960,15 @@ SlashCmdList["MARKETHISTORY"] = function(cmd)
   elseif lower == "fullscan" then
     MarketHistoryDB.noFullScan = not MarketHistoryDB.noFullScan or nil
     print_("|cffffff00MarketHistory: save Auctionator's scans " .. (MarketHistoryDB.noFullScan and "off" or "on") .. ".|r")
+  elseif lower == "scan" then
+    MH.FullScan()
+  elseif lower == "autoscan" then
+    MarketHistoryDB.autoScan = not MarketHistoryDB.autoScan or nil
+    print_("|cffffff00MarketHistory: automatic full scans " .. (MarketHistoryDB.autoScan and "on (every 5 min while the AH is open)" or "off") .. ".|r")
+  elseif lower == "trades" then
+    MH.ToggleTrades()
+  elseif lower == "mail" then
+    MH.DumpMail()
   elseif lower == "debug" then
     MarketHistoryDB.debug = not MarketHistoryDB.debug or nil
     print_("|cffffff00MarketHistory debug: " .. (MarketHistoryDB.debug and "on" or "off") .. "|r")
@@ -1184,5 +1988,8 @@ f:SetScript("OnEvent", function()
   createMinimapButton()
   -- the other addons' saved prices are loaded by now; copy them in a moment later
   C_Timer.After(3, function() pcall(importKnown) end)
+  -- data of your other accounts (MergeAccounts.bat)
+  local ok, err = pcall(mergeAccounts)
+  if not ok then print_("|cffff0000MarketHistory merge error:|r " .. tostring(err)) end
   pcall(hookAuctionator)
 end)

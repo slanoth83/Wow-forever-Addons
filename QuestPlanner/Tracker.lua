@@ -366,7 +366,7 @@ function refresh()
         local tip = { "[" .. q.level .. "] " .. q.title }
         local what, kind = nil, nil
         if ns.QuestUnlocks then what, kind = ns.QuestUnlocks(q.id) end
-        if what then tip[#tip + 1] = (kind == "attune" and "|cffff66ffAttunement:|r " or "|cffffd100Key quest:|r ") .. what end
+        if what then tip[#tip + 1] = (ns.QuestKindLabel and ns.QuestKindLabel(kind) or "") .. what end
         for i = 2, #QTIP do tip[#tip + 1] = QTIP[i] end
         local icon = ns.QuestBadge and ns.QuestBadge(q.id) or ""
         addRow(icon .. "|c" .. diffColor(q.level) .. "[" .. q.level .. "] " .. q.title .. "|r" .. state .. cnt, 6, q, tip)

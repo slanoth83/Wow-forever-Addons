@@ -603,6 +603,40 @@ local UNLOCKS = {
   { kind = "key", what = "Scholomance (Skeleton Key)", final = { 5511, 5505 }, steps = { 838, 964, 5511, 5505 } },
   { kind = "key", what = "Blackrock Depths (Shadowforge Key)", final = { 3802 }, steps = { 3801, 3802 } },
 }
+-- bag quests (Wowhead WoW Forever: bags rewarded by a quest, 2026-12-01): quest, quest name, bag, slots, required level
+local BAG_QUESTS = {
+  { 93269, "Top of the Post", "Hyjal Postal Satchel", 18, 56 },
+  { 84146, "Red Bag Blues", "Red Bag", 16, 55 },
+  { 3628, "You Are Rakh'likh, Demon", "Demon Hide Sack", 16, 45 },
+  { 626, "Cortello's Riddle", "Explorer's Knapsack", 14, 35 },
+  { 96260, "Stronger than Steel", "Spidersilk Pouch", 12, 23 },
+  { 79192, "Stepping Stones", "Old Toolbox / Sturdy Lunchbox", 12, 14 },
+  { 470, "Digging Through the Ooze", "Ooze-covered Bag", 10, 19 },
+  { 58, "The Night Watch", "Gunnysack of the Night Watch", 10, 18 },
+  { 531, "Vyrin's Revenge", "Hunting Satchel", 10, 15 },
+  { 1486, "Deviate Hides", "Deviate Hide Pack", 10, 13 },
+  { 97253, "Parts and Pieces", "Scuffed Shipping Crate", 8, 9 },
+  { 151, "Poor Old Blanchy", "Old Blanchy's Feed Pouch", 8, 9 },
+  { 1003, "Buzzbox 525", "Wizbang's Gunnysack", 8, 7 },
+  { 91775, "Book Return", "Book Bag", 6, 1 },
+  { 95805, "Grace of An'she and Mu'sha", "Scorched Leather Pouch", 6, 1 },
+  { 97277, "Grund and Gozwin", "Canvas Latchbag", 6, 4 },
+  { 92515, "The Problem With Prideclaws", "Simple Leather Satchel", 6, 4 },
+  { 791, "Carry Your Weight", "Handmade Leather Bag", 6, 4 },
+  { 87288, "Soft Saber Pelts", "Soft Saber Sack", 6, 4 },
+  { 86784, "Sticks and Bones", "Collecting Basket", 6, 4 },
+}
+-- bags from more than one quest, a vendor or reputation: shown as notes in the Bag quests list
+local BAG_NOTES = {
+  "Barkskin Satchel (18) - vendor Dala Fairmaw, Mount Hyjal, Honored with Barkskin Burrow",
+  "Supply Bag (18) - Argent Dawn's Superior Armaments quests, Eastern Plaguelands",
+  "Thawpelt Sack (14) - Winterspring quests",
+  "Darkmoon Storage Box (14) - Darkmoon Faire",
+}
+for _, b in ipairs(BAG_QUESTS) do
+  UNLOCKS[#UNLOCKS + 1] = { kind = "bag", what = b[3] .. " (" .. b[4] .. " slots)", final = { b[1] }, steps = { b[1] } }
+end
+
 -- shown in the dungeon's quest list too when OneForAll's dungeon data doesn't have them:
 -- dungeon name -> { questID, name, side, level, required level }
 local DUNGEON_EXTRA = {
@@ -631,11 +665,14 @@ local function attuneSet()
   return attune
 end
 -- the icon before a quest's name: key = dungeon key quest, portal = raid attunement
+local ICON_BAG = "|TInterface\\Icons\\INV_Misc_Bag_08:14:14|t"
 local function badge(id)
   local u = id and attuneSet()[id]
   if not u then return "" end
-  return (u.kind == "attune" and ICON_PORTAL or ICON_KEY) .. " "
+  return (u.kind == "attune" and ICON_PORTAL or u.kind == "bag" and ICON_BAG or ICON_KEY) .. " "
 end
+local KIND_LABEL = { attune = "|cffff66ffAttunement:|r ", key = "|cffffd100Key quest:|r ", bag = "|cff66ccffBag quest:|r " }
+function ns.QuestKindLabel(kind) return KIND_LABEL[kind] or "" end
 function ns.QuestBadge(id) return badge(id) end
 function ns.QuestUnlocks(id)
   local u = id and attuneSet()[id]
@@ -681,7 +718,7 @@ local function questDetails(L, Q, ind)
   L:Add({ text = "|cff9d9d9d" .. table.concat(bits, "  ·  ") .. "|r", indent = ind })
   local u = Q.id and attuneSet()[Q.id]
   if u then
-    L:Add({ text = badge(Q.id) .. (u.kind == "attune" and "|cffff66ffAttunement:|r " or "|cffffd100Key quest:|r ") .. u.what, indent = ind })
+    L:Add({ text = badge(Q.id) .. (KIND_LABEL[u.kind] or "") .. u.what, indent = ind })
   end
 
   local sl = Q.id and startLoc(Q.id, q.starts)
@@ -904,6 +941,38 @@ local function renderDungeon(L, di)
     if visible(r.Q, r.st) then questRow(L, r.Q, r.st, r.arg, 0); n = n + 1 end
   end
   if n == 0 then L:Add({ text = "|cff9d9d9dNo quests to show (check the filters).|r", gap = 6 }) end
+end
+
+local function renderBags(L)
+  header(L, ICON_BAG .. "  Bag quests", 2)
+  L:Add({ text = "|cff9d9d9dQuests that reward a bag, biggest first (Wowhead WoW Forever). Click a quest for its pre-quests.|r", gap = 2 })
+  local rows = {}
+  for _, b in ipairs(BAG_QUESTS) do
+    local Q = pinQuest(b[1]) or { key = "p" .. b[1], id = b[1], src = {}, eligible = true }
+    Q.key = "bag" .. b[1]
+    Q.name = (Q.name or b[2]) .. "  |cff66ccff" .. b[3] .. " - " .. b[4] .. " slots|r"
+    Q.req = (Q.req and Q.req > 0) and Q.req or b[5]
+    Q.level = Q.level or b[5]
+    local st, arg = status(Q)
+    if visible(Q, st) and (search == "" or (b[2] .. " " .. b[3]):lower():find(search, 1, true)) then
+      rows[#rows + 1] = { Q = Q, st = st, arg = arg, slots = b[4] }
+    end
+  end
+  table.sort(rows, function(a, b)
+    if a.slots ~= b.slots then return a.slots > b.slots end
+    return (a.Q.req or 0) > (b.Q.req or 0)
+  end)
+  local last
+  for _, r in ipairs(rows) do
+    if r.slots ~= last then
+      last = r.slots
+      L:Add({ text = r.slots .. " slots", font = "GameFontNormal", color = GOLD, gap = 8, height = 18 })
+    end
+    questRow(L, r.Q, r.st, r.arg, 0)
+  end
+  if #rows == 0 then L:Add({ text = "|cff9d9d9dNo bag quests to show (check the filters).|r", gap = 6 }) end
+  L:Add({ text = "Other bags (not one quest)", font = "GameFontNormal", color = GOLD, gap = 10, height = 18 })
+  for _, n in ipairs(BAG_NOTES) do L:Add({ text = "|cffaaaaaa" .. n .. "|r", indent = 4 }) end
 end
 
 local function renderMine(L)
@@ -1148,6 +1217,7 @@ renderMain = function()
   if kind == "class" then renderMilestone(M, arg)
   elseif kind == "classall" then renderClassAll(M)
   elseif kind == "dg" then renderDungeon(M, arg)
+  elseif kind == "bags" then renderBags(M)
   else renderMine(M) end
   M:Finish()
 end
@@ -1175,6 +1245,7 @@ local function renderNav()
   if db.tab == "trainers" then if ns.RenderTrainersNav then ns.RenderTrainersNav(N) end; N:Finish(); return end
   if db.tab == "pix" then if ns.RenderPixNav then ns.RenderPixNav(N) end; N:Finish(); return end
   navItem("mine", "|TInterface\\Icons\\INV_Misc_Map_01:14:14|t For my level")
+  navItem("bags", ICON_BAG .. " Bag quests")
   N:Add({ text = (me.className or "Class") .. " quests", font = "GameFontNormal", color = GOLD, gap = 8, height = 18 })
   local lastCls, shownAny = nil, false
   for i, e in ipairs(milestones()) do

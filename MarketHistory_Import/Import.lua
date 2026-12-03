@@ -1,0 +1,4 @@
+-- MarketHistory_Import (WoW Forever)
+-- No code of its own: its saved variable MarketHistoryImportDB is filled by
+-- MarketHistory\Tools\MergeAccounts.bat with the MarketHistory data of your other accounts.
+-- MarketHistory merges it in at login and clears it.

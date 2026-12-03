@@ -10,7 +10,7 @@ Every addon has its own zip – download only the ones you want:
 |---|---|
 | WritPrice | [WritPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/WritPrice.zip) |
 | WaylaidCrates | [WaylaidCrates.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/WaylaidCrates.zip) |
-| MarketHistory | [MarketHistory.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/MarketHistory.zip) |
+| MarketHistory | [MarketHistory.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/MarketHistory.zip) (two folders: `MarketHistory` and `MarketHistory_Import` – copy both) |
 | HerbPrice | [HerbPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/HerbPrice.zip) |
 | QuestPlanner | [QuestPlanner.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/QuestPlanner.zip) (needs the OneForAll addon) |
 
@@ -32,9 +32,9 @@ Every addon has a `?` / Info button or a command that shows its help.
 |---|---|---|
 | **WritPrice** | Scans the AH for every Craftsman's Writ and shows which order is the cheapest to complete (writ + order item or its materials). Turn-in zone, continent, flight distance, a drop box for your own writ, sell-or-keep check, a glow and a tag on every writ order item in your bags. | `/writ` |
 | **WaylaidCrates** | Which Waylaid Crate gives Merchant's Favor for the least gold. Every fill option, crafting it yourself, a drop box and a sell-or-keep check. | `/crate` |
-| **MarketHistory** | Keeps the prices that WritPrice, WaylaidCrates and Auctionator's Full Scan see for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). | `/mh` |
-| **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. | `/hp` |
-| **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, an **Upgrades** tab with the quests whose rewards are gear upgrades for you, a **BiS** tab: the 6 best items per slot and where each one comes from (drop, quest line, crafting cost), a **Trainers** tab: profession trainers with their ranks, rank books and quests, and the weapon masters, a **Pix Xizzix** tab with the Undermine Trader's items and prices, and a Questie-style **quest tracker** that can be hidden and also works in dungeons. Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan`, `/qpt` |
+| **MarketHistory** | Keeps the prices that WritPrice, WaylaidCrates and Auctionator's Full Scan see for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). **Sales**: your own AH sales and purchases from the mail, and estimated sales of everyone from two full AH scans. Shares its data between your WoW accounts. | `/mh` |
+| **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. Where each herb / ore grows from Wowhead's WoW Forever node data. | `/hp` |
+| **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, an **Upgrades** tab with the quests whose rewards are gear upgrades for you, a **BiS** tab: the 6 best items per slot and where each one comes from (drop, quest line, crafting cost), a **Trainers** tab: profession trainers with their ranks, rank books and quests, and the weapon masters, a **Pix Xizzix** tab with the Undermine Trader's items and prices, a **Bag quests** list (every quest that rewards a bag, biggest first), key / attunement / bag icons also on Questie's map, and a Questie-style **quest tracker** that can be hidden and also works in dungeons. Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan`, `/qpt` |
 
 WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own. QuestPlanner needs the **OneForAll** addon (it reads its quest database).
 
@@ -71,6 +71,15 @@ Keeps the prices that WritPrice and WaylaidCrates scan, in its own saved file.
 - Item tooltips show the market price and its difference to the 3 / 7 / 30 day average (red + = dearer than usual, green − = cheaper).
 - The **Graph** button beside the AH draws the price curve of the selected item (drag an item onto the graph or shift-click it).
 - `/mh` opens the history window; coin icon on the minimap.
+
+**Sales – what things really sell for**
+- **Your own trades**: every "Auction successful" (sold) and "Auction won" (bought) mail is saved once when you open the mailbox – item, amount, price, AH cut and the other player. **My trades** button in the history window (or `/mh trades`; right click on the Scan button).
+- **Sold (est.)**: the **Scan** button beside the AH (under Graph, `/mh scan`) runs a full AH scan – Auctionator's Full Scan counts too. Two scans 5 min – 12 h apart are compared: listings (same item, amount and buyout) that disappeared and could not just have expired count as sold. The server hides the sellers, so a cancelled auction looks like a sale – it is an estimate. Shown in item tooltips ("Sold (est.) last 7 days: 34 pcs @ 45s") and as a column in the history window. `/mh autoscan` scans automatically every 5 min while the AH is open.
+
+**Two (or more) WoW accounts**
+1. Close WoW.
+2. Run `AddOns\MarketHistory\Tools\MergeAccounts.bat` (double-click).
+3. Log in with each account: the prices, trades and sales of the other accounts are merged in at login (nothing is added twice, so run it as often as you like). The **MarketHistory Import** addon must be enabled.
 
 ### HerbPrice – herb and ore prices
 
@@ -116,6 +125,20 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 ## Changelog
 
 Every update is listed here, newest first.
+
+### 2026-12-03
+- **MarketHistory 0.4.1** – full scans every **5 minutes** (WoW Forever allows it; the Scan button says when the server didn't answer). **Two accounts**: `Tools\MergeAccounts.bat` (WoW closed) shares prices, trades and sales between your accounts; the new **MarketHistory_Import** addon carries them and MarketHistory merges them at login. MarketHistory.zip now holds both folders.
+- **MarketHistory 0.4** – **sales**:
+  - **Your own trades** from the AH mail ("Auction successful" / "Auction won"): item, amount, price, AH cut and the other player, saved once. New **My trades** window (`/mh trades`) with the last 30 days' totals; `/mh mail` shows the raw mail data.
+  - **Estimated sales of everyone**: new **Scan** button beside the AH (`/mh scan`) – a full AH scan; Auctionator's Full Scan counts too. Two scans are compared and listings that disappeared without expiring count as sold. Item tooltips show "Sold (est.)" and your last sale / purchase; the history window has a **Sold (est.) @ price** column. `/mh autoscan` scans automatically while the AH is open.
+  - The full scan also goes into the price history.
+
+### 2026-12-01 (later)
+- **QuestPlanner 0.8** – **Bag quests**: a new list on the Quests tab (under For my level) with every quest that rewards a bag, biggest first – Top of the Post (Hyjal Postal Satchel, 18 slots), Red Bag Blues and You Are Rakh'likh, Demon (16), Cortello's Riddle (14) … – with status and pre-quests, plus the other big bags (Barkskin Satchel, Supply Bag, Thawpelt Sack, Darkmoon Storage Box). Bag quests and their pre-quests get a bag icon in the lists, the tracker and on Questie's map.
+- **QuestPlanner 0.7** – key, attunement and bag quests in **Questie** (when installed): their quest giver gets a key / dungeon portal / bag icon on the world map and minimap instead of the "!", the turn-in "?" a small icon in its corner, and Questie's tracker shows the icon before the name. They are shown even when Questie's dungeon, raid or low level filters would hide them. Questie itself is not changed (new file `QuestieIcons.lua`).
+
+### 2026-11-30 (later)
+- **HerbPrice 0.7** – the **This zone** view knows where every herb and ore grows also in zones QuestieDB has no nodes for (e.g. Un'Goro Crater): zones now come from GatherMate2's WoW Forever node data (Wowhead) and QuestieDB; Pyrite, Bauxite and Pitchblende count the veins they come from.
 
 ### 2026-12-02
 - **WritPrice 0.7.3 / WaylaidCrates 0.3.2** – prices from Auctionator's Full Scan work again: many AH items had no name loaded yet, so the scan counted as partial ("Last scan" didn't change and old prices stayed). The items are now matched by item ID, so a name that isn't loaded doesn't matter, and every Full Scan updates "Last scan". `/writ debug` / `/crate debug` show how many items the scan had.

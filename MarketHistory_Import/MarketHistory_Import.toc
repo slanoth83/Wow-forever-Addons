@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: MarketHistory Import
+## Notes: Carries MarketHistory data from your other WoW accounts (filled by MarketHistory\Tools\MergeAccounts.bat)
+## Author: Slanoth83
+## Version: 1.0-forever
+## Dependencies: MarketHistory
+## SavedVariables: MarketHistoryImportDB
+
+Import.lua
