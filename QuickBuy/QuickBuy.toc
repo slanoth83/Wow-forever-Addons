@@ -1,0 +1,9 @@
+## Interface: 16001
+## Title: QuickBuy
+## Notes: Spam one button to buy the cheapest auctions under your max price (WoW Forever)
+## Author: Slanoth83
+## Version: 0.3-forever
+## SavedVariables: QuickBuyDB
+## OptionalDeps: Auctionator
+
+QuickBuy.lua

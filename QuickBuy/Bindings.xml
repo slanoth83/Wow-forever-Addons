@@ -1,0 +1,5 @@
+<Bindings>
+  <Binding name="QUICKBUY_BUY" header="QUICKBUY" category="ADDONS">
+    QuickBuy_Click()
+  </Binding>
+</Bindings>

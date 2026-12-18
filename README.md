@@ -13,6 +13,7 @@ Every addon has its own zip – download only the ones you want:
 | MarketHistory | [MarketHistory.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/MarketHistory.zip) (two folders: `MarketHistory` and `MarketHistory_Import` – copy both) |
 | HerbPrice | [HerbPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/HerbPrice.zip) |
 | QuestPlanner | [QuestPlanner.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/QuestPlanner.zip) (needs the OneForAll addon) |
+| QuickBuy | [QuickBuy.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/QuickBuy.zip) |
 
 1. Click the zip link – the download starts.
 2. Open the zip and drag the addon folder inside it (e.g. `WritPrice`) to
@@ -35,7 +36,7 @@ Every addon has a `?` / Info button or a command that shows its help.
 | **MarketHistory** | Keeps the prices that WritPrice, WaylaidCrates and Auctionator's Full Scan see for good. Market price in item tooltips with the difference to the 3 / 7 / 30 day average, a history window and a price graph (Graph button beside the AH). **Sales**: your own AH sales and purchases from the mail, and estimated sales of everyone from two full AH scans. Shares its data between your WoW accounts. | `/mh` |
 | **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. Where each herb / ore grows from Wowhead's WoW Forever node data. | `/hp` |
 | **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, an **Upgrades** tab with the quests whose rewards are gear upgrades for you, a **BiS** tab: the 6 best items per slot and where each one comes from (drop, quest line, crafting cost), a **Trainers** tab: profession trainers with their ranks, rank books and quests, and the weapon masters, a **Pix Xizzix** tab with the Undermine Trader's items and prices, a **Bag quests** list (every quest that rewards a bag, biggest first), key / attunement / bag icons also on Questie's map, and a Questie-style **quest tracker** that can be hidden and also works in dungeons. Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan`, `/qpt` |
-
+| **QuickBuy** | Buys the cheapest auctions of an item under your max price per unit – click one button (or a key) again and again. Stackable goods: the N cheapest units at once (PRICE → CONFIRM); the server's exact price is checked before buying and nothing over your max is bought. Budget limit and a counter of what you bought. | `/qb` |
 WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own. QuestPlanner needs the **OneForAll** addon (it reads its quest database).
 
 ## Screenshots and usage
@@ -122,9 +123,30 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 
 9. **Quest tracker** (Questie style, `/qpt` or Shift + click the minimap icon): the quests in your quest log that QuestPlanner lists – class quests, dungeon quests and their pre-quests (`/qpt planner` = every quest) – with their objectives, grouped by zone (your zone first), done quests with where to turn them in. Shown everywhere – also in dungeons and raids. Click a quest to open / close its objectives, Shift + click = link, Ctrl + click = quest log, right click = turn-in NPC on the map, Alt + click = stop tracking it. Quests that need an item used get a **quest item button** on their left (click = use; the game's quest item or Questie's data). Drag the header to move it, right click locks it, `-` minimizes and `x` hides it. `/qpt zone` only your zone, `/qpt blizz` Blizzard's own tracker on / off (hidden while this one is shown).
 
+### QuickBuy – buy everything under your price, one click at a time
+
+<img src="images/quickbuy.png" alt="QuickBuy and its help" align="right" height="460">
+
+1. Open the Auction House and click the **Buy** button (coin) beside it.
+2. Shift-click an item (bags, AH list, chat) or drag it onto the **Item** box, write the **max price per unit** (`5s10c`, `1g2s` or `5.1` = silver) and press Enter.
+3. Select the item in the list and click the big button again and again:
+   - **Search** → **PRICE 60 x Runecloth @ 4s 95c** (stackable goods: the N cheapest units under your max) → **CONFIRM** = buy.
+   - Other items (gear etc.): **BUY** = one auction per click at its listed buyout.
+   - **None under …** = nothing cheap enough is listed; click to search again.
+4. Safety: the server's exact price is checked before CONFIRM and again right before buying. If it is over your max, or your gold / budget is not enough, the purchase is cancelled – **NOT bought** in red in chat. Your own auctions are never bought.
+5. **Budget in gold** limits what the counter may spend (0 = no limit); **Reset counter** starts again from 0.
+6. A key works too: Key Bindings → AddOns → QuickBuy → *Buy next cheap auction*. `/qb buy` does the same in a macro.
+
+The game allows buying only from a real click or key press, so every purchase needs its own click – searching runs by itself. The `?` button shows the help.
+
+<br clear="right">
+
 ## Changelog
 
 Every update is listed here, newest first.
+
+### 2026-12-18 (later)
+- **QuickBuy 0.3** – new addon: buys the cheapest auctions of an item under your max price per unit with one button (or a key / `/qb buy`) clicked again and again. Works with WoW Forever's AH: stackable goods are bought as the N cheapest units at once (PRICE → CONFIRM, the server's exact price is checked and nothing over your max is bought), other items one auction per click. Item list with max prices (shift-click or drag an item), budget limit, bought counter, `?` help, Buy button beside the AH under MarketHistory's Scan button.
 
 ### 2026-12-18
 - **WritPrice 0.8** – updated for the 8 December 2026 hotfix (Craftsman's Writs are now **one-time quests**): the Today column is now **Done** (completed by this character, from the game's quest flag and your own turn-ins after the hotfix). Done writs are grey, sorted last and never the cheapest; `/writ done` hides them. The drop box says **SELL IT** for a writ you have already completed and never suggests a done writ as a swap. Writ tooltips show *Already completed* / *Not completed yet* and the new rewards (Journeyman 175 rep / up to 1g, Expert 225 / 2g 50s, Artisan 300 / 6g).
