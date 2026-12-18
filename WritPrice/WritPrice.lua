@@ -467,8 +467,8 @@ local function continentText(zone, cust)
 end
 
 -- ================= DONE TODAY =================
--- Which writ quests this character has turned in since the last daily reset. Saved per character
--- when you turn a writ in (WritPriceDB.done), plus the game's own "quest completed" flag.
+-- Which writ quests this character has completed (one-time quests). The game's own "quest completed"
+-- flag, plus the turn-ins WritPrice saves per character (WritPriceDB.done).
 local questToCrafted
 local function questCrafted(questID)
   if not questID then return nil end
@@ -486,16 +486,6 @@ local function charKey()
   return (UnitName and UnitName("player") or "?") .. "-" .. (GetRealmName and GetRealmName() or "")
 end
 
--- time of the last daily reset (the game's daily quest reset; local midnight if unknown)
-local function lastDailyReset()
-  local left = (C_DateAndTime and C_DateAndTime.GetSecondsUntilDailyReset and C_DateAndTime.GetSecondsUntilDailyReset())
-    or (GetQuestResetTime and GetQuestResetTime())
-  if type(left) == "number" and left > 0 and left <= 86400 then return time() + left - 86400 end
-  local t = date("*t")
-  t.hour, t.min, t.sec = 0, 0, 0
-  return time(t)
-end
-
 local function markDone(crafted)
   if not crafted then return end
   WritPriceDB.done = WritPriceDB.done or {}
@@ -504,17 +494,38 @@ local function markDone(crafted)
   WritPriceDB.done[k][crafted:lower()] = time()
 end
 
--- returns doneToday (turned in since the reset), flagged (the game says the quest is completed)
+-- Craftsman's Writs are one-time quests since the hotfix of 8 December 2026 (live 9 Dec 01:09 UTC);
+-- turn-ins saved before that were daily quests and don't count.
+local ONE_TIME_SINCE = 1796778540
+
+-- returns done (this character has completed the writ quest), how ("game" = the game's quest flag,
+-- "mine" = a turn-in WritPrice saw)
 local function doneState(crafted, questID)
-  local flagged = false
   if questID and C_QuestLog and C_QuestLog.IsQuestFlaggedCompleted then
     local ok, v = pcall(C_QuestLog.IsQuestFlaggedCompleted, questID)
-    flagged = ok and v == true
+    if ok and v == true then return true, "game" end
   end
   local mine = WritPriceDB.done and WritPriceDB.done[charKey()]
-  local t = mine and mine[crafted:lower()]
-  return (t and t >= lastDailyReset()) or false, flagged
+  local t = crafted and mine and mine[crafted:lower()]
+  if t and t >= ONE_TIME_SINCE then return true, "mine" end
+  return false
 end
+
+-- quest ID of a writ order (built-in list, or captured from your own turn-ins)
+local function writQuestID(crafted)
+  if not crafted then return nil end
+  local k = crafted:lower()
+  local kn = KNOWN[k]
+  local lr = WritPriceDB.learned and WritPriceDB.learned[k]
+  return (kn and kn.quest) or (lr and lr.quest)
+end
+
+-- writ rewards since the 8 December 2026 hotfix (gold is "up to")
+local REWARD = {
+  Journeyman = { rep = 175, gold = 10000 },
+  Expert     = { rep = 225, gold = 25000 },
+  Artisan    = { rep = 300, gold = 60000 },
+}
 
 -- ================= PRICING =================
 local function infoFor(crafted, itemID)
@@ -598,10 +609,8 @@ local function computeRow(w)
 
   row.total = row.best and (w.p + row.best)
 
-  local kn = KNOWN[w.crafted:lower()]
-  local lr = WritPriceDB.learned and WritPriceDB.learned[w.crafted:lower()]
-  row.quest = (kn and kn.quest) or (lr and lr.quest)
-  row.doneToday, row.doneFlag = doneState(w.crafted, row.quest)
+  row.quest = writQuestID(w.crafted)
+  row.done, row.doneHow = doneState(w.crafted, row.quest)
   return row
 end
 
@@ -609,7 +618,7 @@ local function buildRows()
   local byTier = { Journeyman = {}, Expert = {}, Artisan = {} }
   for _, w in pairs(WritPriceDB.writs) do
     local row = computeRow(w)
-    table.insert(byTier[row.tier], row)
+    if not (row.done and WritPriceDB.hideDone) then table.insert(byTier[row.tier], row) end
   end
   for _, list in pairs(byTier) do
     local by, rev = WritPriceDB.sortBy or "total", WritPriceDB.sortDesc
@@ -621,6 +630,8 @@ local function buildRows()
       return (a.w.p or 0) < (b.w.p or 0)
     end
     table.sort(list, function(a, b)
+      -- writs you have already completed (one-time quests) go last
+      if (a.done or false) ~= (b.done or false) then return not a.done end
       if by == "prof" or by == "zone" then
         local x, y = (a[by] or "?"):lower(), (b[by] or "?"):lower()
         -- unknown ("?") always last
@@ -1105,7 +1116,7 @@ local COLS = {
   { key = "total", title = "Total",       w = 100, justify = "RIGHT" },
   { key = "zone",  title = "Turn-in zone", w = 140, justify = "LEFT", pad = 10 },
   { key = "fp",    title = "Flight",      w = 44,  justify = "LEFT" },
-  { key = "done",  title = "Today",       w = 40,  justify = "CENTER" },
+  { key = "done",  title = "Done",        w = 40,  justify = "CENTER" },
 }
 local FRAME_W = 12 * 2 + 8
 for _, c in ipairs(COLS) do FRAME_W = FRAME_W + c.w + 4 + (c.pad or 0) end
@@ -1116,13 +1127,13 @@ local function showTooltip(owner, row)
   GameTooltip:AddDoubleLine("Tier", "|c" .. TIER_COLOR[row.tier] .. row.tier .. "|r" .. (row.guessed and " (guess)" or ""), 1, 1, 1)
   GameTooltip:AddDoubleLine("Profession", row.prof, 1, 1, 1, 1, 1, 1)
   GameTooltip:AddDoubleLine("Deliver to", row.zone, 1, 1, 1, 1, 1, 1)
-  if row.doneToday then
-    GameTooltip:AddDoubleLine("Today", "|cff00ff00turned in today (this character)|r", 1, 1, 1)
-  elseif row.doneFlag then
-    GameTooltip:AddDoubleLine("Today", "|cff00ff00completed (the game's quest flag)|r", 1, 1, 1)
+  if row.done then
+    GameTooltip:AddDoubleLine("Completed", "|cffff5050yes – one-time quest, this character can't do it again|r", 1, 1, 1)
   else
-    GameTooltip:AddDoubleLine("Today", "|cff808080not done yet|r", 1, 1, 1)
+    GameTooltip:AddDoubleLine("Completed", "|cff00ff00not yet|r", 1, 1, 1)
   end
+  local rw = REWARD[row.tier]
+  if rw then GameTooltip:AddDoubleLine("Reward", rw.rep .. " reputation, up to " .. money(rw.gold), 1, 1, 1, 1, 1, 1) end
   GameTooltip:AddDoubleLine("Continent", (continentText(row.zone, row.cust)), 1, 1, 1, 1, 1, 1)
   if row.fp then
     local cls, col = fpClass(row.fp.dist)
@@ -1261,7 +1272,8 @@ local function renderList()
       r.cells.zone:SetText(zoneTxt)
       local cls, col = fpClass(row.fpDist)
       r.cells.fp:SetText(cls and ("|c" .. col .. cls .. "|r") or "|cff808080-|r")
-      r.cells.done:SetText((row.doneToday or row.doneFlag) and "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" or "|cff808080-|r")
+      r.cells.done:SetText(row.done and "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t" or "|cff808080-|r")
+      if row.done then r.cells.name:SetText("|cff808080" .. row.w.crafted .. (row.qty > 1 and (" x" .. row.qty) or "") .. "|r") end
       r.cells.writ:SetText(money(row.w.p))
       local itemTxt = money(row.itemCost)
       local craftTxt = money(row.craftCost) .. (row.craftEst and "|cff808080~|r" or "")
@@ -1314,7 +1326,7 @@ function rebuild()
   currentRows = cachedByTier[WritPriceDB.tab] or {}
   cheapestRow = nil
   for _, row in ipairs(currentRows) do
-    if row.total and (not cheapestRow or row.total < cheapestRow.total) then cheapestRow = row end
+    if row.total and not row.done and (not cheapestRow or row.total < cheapestRow.total) then cheapestRow = row end
   end
   local first = cheapestRow
   for key, b in pairs(sortButtons) do
@@ -1413,7 +1425,8 @@ local function createUI()
     "|cff00ff00Green row (»)|r = cheapest order in the tab.   (?) after a name = the tier is a guess.",
     "Turn-in zone = where the writ is delivered (grey ? = customer not known yet; it is saved when you turn the writ in).",
     "Flight = customer to the nearest flight master of your faction: |cff40ff40Close|r / |cffffd040Med|r / |cffff5050Far|r (limits: /writ fp).",
-    "Today = |TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t when this character has turned that writ in since the daily reset (or the game marks the quest completed).",
+    "Done = |TInterface\\RaidFrame\\ReadyCheck-Ready:12:12|t this character has already completed that writ. Writs are one-time quests since 8 December 2026: a done writ is grey, goes to the bottom and is never the cheapest (/writ done hides them).",
+    "Reward per writ: Journeyman 175 rep / up to 1g, Expert 225 rep / up to 2g 50s, Artisan 300 rep / up to 6g. Special Deliveries (after You're Hired!): any 3 writs = 4000 rep + 30 Merchant's Favor.",
     "Sort: Prof, Total, Zone or Flight. Click again to reverse.",
     "Hover a row: materials, customer, continent and the cheapest way.",
     "Left click a row: search the writ on the AH.  Right click: search the order item.  Shift + click: name into chat.",
@@ -1441,6 +1454,7 @@ local function createUI()
     "/writ glow – light blue glow on / off      /writ tag – scroll tag on / off",
     "/writ learned – customers captured from your own turn-ins",
     "/writ ator – take prices from Auctionator's Full Scan on / off (default on)",
+    "/writ done – hide / show the writs you have already completed",
     "/writ reset – clear prices (learned materials stay)      /writ debug – debug messages",
   }
   local function showHelp(self)
@@ -1586,6 +1600,7 @@ function DROP.build(d)
   end
   local sub = "|c" .. TIER_COLOR[row.tier] .. row.tier .. "|r  ·  " .. row.prof .. "  ·  deliver to " .. (row.zone or "?")
     .. ((row.cust and row.cust.npc) and (" (" .. row.cust.npc .. ")") or "") .. "  ·  " .. (continentText(row.zone, row.cust))
+  if row.done then sub = sub .. "  ·  |cffff5050completed|r" end
   local info
   if row.best then
     info = "Cheapest: |cff00ff00" .. (row.how == "craft" and "craft it" or "buy the item") .. "|r  " .. money(row.best)
@@ -1600,7 +1615,15 @@ function DROP.build(d)
   local my
   for _, w in pairs(WritPriceDB.writs) do if w.name == d.name then my = w break end end
   local verdict, vsearch
-  if not row.best then
+  if row.done then
+    -- one-time quest already completed: the writ is only worth what it sells for
+    if my then
+      local net, sale, cut, dep = sellNet(my.p, vendorSellOf(d))
+      verdict = "|cff00ff00SELL IT|r – you have already completed this writ (one-time quest).  You get |cff00ff00" .. money(net) .. "|r  " .. feeText(sale, cut, dep)
+    else
+      verdict = "|cff00ff00SELL IT|r – you have already completed this writ (one-time quest). |cff808080Not on the AH now, so set your own price.|r"
+    end
+  elseif not row.best then
     verdict = "|cff808080Sell or keep: no price yet for completing this writ.|r"
   elseif not my then
     verdict = "|cffffff00KEEP IT|r – |cff808080this writ isn't on the AH now, so there's no sale price to compare.|r"
@@ -1610,7 +1633,7 @@ function DROP.build(d)
     for _, w in pairs(WritPriceDB.writs) do
       if w.name ~= d.name then
         local r2 = computeRow(w)
-        if r2.tier == row.tier and r2.total then
+        if r2.tier == row.tier and r2.total and not r2.done then
           local gain = row.best - (r2.total - net)
           if not best or gain > best then best, bestRow = gain, r2 end
         end
@@ -2431,6 +2454,13 @@ local function writTooltip(tt, data)
   tt:AddLine(" ")
   tt:AddDoubleLine("|cffffd100Deliver to|r", (zone or "?") .. ((cust and cust.npc) and (" – " .. cust.npc) or ""), 1, 1, 1, 1, 1, 1)
   tt:AddDoubleLine("|cffffd100Continent|r", ctext, 1, 1, 1, 1, 1, 1)
+  if doneState(crafted, writQuestID(crafted)) then
+    tt:AddLine("|cffff5050Already completed – one-time quest, sell it|r")
+  else
+    tt:AddLine("|cff00ff00Not completed yet|r")
+  end
+  local rw = REWARD[tier]
+  if rw then tt:AddDoubleLine("|cffffd100Reward|r", rw.rep .. " rep, up to " .. money(rw.gold), 1, 1, 1, 1, 1, 1) end
   if tt.Show then tt:Show() end
 end
 
@@ -2745,6 +2775,11 @@ SlashCmdList["WRITPRICE"] = function(cmd)
     local v = tonumber(lower:match("^minprofit%s+(%d+)"))
     if v then DROP.db().minProfit = v * 100 end
     print_("|cffffff00WritPrice: a swap is suggested from " .. money(minProfit()) .. " saved. (/writ minprofit <silver>)|r")
+    rebuild()
+  elseif lower == "done" then
+    WritPriceDB.hideDone = not WritPriceDB.hideDone or nil
+    print_("|cffffff00WritPrice: completed writs " .. (WritPriceDB.hideDone and "hidden" or "shown (grey, at the bottom)") .. ". (/writ done)|r")
+    offset = 0
     rebuild()
   elseif lower == "ator" then
     WritPriceDB.noAtor = not WritPriceDB.noAtor or nil

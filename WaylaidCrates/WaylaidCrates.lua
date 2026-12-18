@@ -1096,6 +1096,8 @@ local function createUI()
     "Sell or keep: compares filling your crate with selling it (1c under the cheapest listing, 5 % AH cut + deposit counted) and buying another crate, per favor. |cff00ff00SELL IT|r is suggested only from 10 silver saved. Click the line to search the suggested crate.",
     "#Turn in",
     "Alliance: Marcy Baker, Horde: Dokimi (supply camps). First crate per character: Shipping Label quest, +50 favor.",
+    "Then You're Hired! (one-time): 3 more crates = +25 favor, 3000 reputation and a Sealed Journeyman Writ.",
+    "Wool / Silk / Mageweave Cloth, Runecloth and Gold Power Cores give the right crate tier since 8 December 2026 (before, a lower one).",
     "#Buttons and icons",
     "Crates button beside the AH: left click open / close this window, right click scan.",
     "Graph button (MarketHistory addon): price curve of the item you click in the list or drop box.",

@@ -46,7 +46,7 @@ WritPrice, WaylaidCrates and MarketHistory work best together, but each addon al
 
 1. Open your profession window once, so the addon learns the materials of the writ recipes.
 2. Open the Auction House and press **Scan AH** (or the Writs button beside the AH) – or run **Auctionator's Full Scan**: the writs and prices are taken from it too (`/writ ator` = on / off).
-3. Tabs: Journeyman / Expert / Artisan. **Total** = writ + the cheaper way (buy the order item or its materials). Green row = the cheapest order. **Turn-in zone** and **Flight** show where the writ is delivered and how far the nearest flight master is. **Today** shows a ✓ when this character has already turned that writ in since the daily reset.
+3. Tabs: Journeyman / Expert / Artisan. **Total** = writ + the cheaper way (buy the order item or its materials). Green row = the cheapest order. **Turn-in zone** and **Flight** show where the writ is delivered and how far the nearest flight master is. **Done** shows a ✓ when this character has already completed that writ – writs are one-time quests since 8 December 2026, so done writs are grey, at the bottom and never the cheapest (`/writ done` hides them). The writ's tooltip (bags, AH) also says whether you have completed it.
 4. **Drop box** (at the bottom): drag a writ from your bags onto the slot → order item and material prices, turn-in, continent and a **sell or keep** check (5 % AH cut + deposit counted; a swap is suggested only from 10 silver saved).
 5. In your bags, every item that a Craftsman's Writ asks for glows light blue and gets a scroll tag, so you see at once when you loot one. Its tooltip shows the writ's tier, turn-in and whether you have that writ.
 
@@ -125,6 +125,10 @@ Needs **OneForAll** (it reads OneForAll's dungeon, quest chain, class quest and 
 ## Changelog
 
 Every update is listed here, newest first.
+
+### 2026-12-18
+- **WritPrice 0.8** – updated for the 8 December 2026 hotfix (Craftsman's Writs are now **one-time quests**): the Today column is now **Done** (completed by this character, from the game's quest flag and your own turn-ins after the hotfix). Done writs are grey, sorted last and never the cheapest; `/writ done` hides them. The drop box says **SELL IT** for a writ you have already completed and never suggests a done writ as a swap. Writ tooltips show *Already completed* / *Not completed yet* and the new rewards (Journeyman 175 rep / up to 1g, Expert 225 / 2g 50s, Artisan 300 / 6g).
+- **WaylaidCrates 0.3.3** – help: the new one-time quest *You're Hired!* (3 more crates: +25 Merchant's Favor) and the crate tier fix for cloth and Gold Power Cores. Merchant's Favor per crate is unchanged (checked).
 
 ### 2026-12-03
 - **MarketHistory 0.4.1** – full scans every **5 minutes** (WoW Forever allows it; the Scan button says when the server didn't answer). **Two accounts**: `Tools\MergeAccounts.bat` (WoW closed) shares prices, trades and sales between your accounts; the new **MarketHistory_Import** addon carries them and MarketHistory merges them at login. MarketHistory.zip now holds both folders.
