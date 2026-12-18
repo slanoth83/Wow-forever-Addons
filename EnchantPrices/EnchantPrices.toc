@@ -1,0 +1,12 @@
+## Interface: 16001
+## Title: EnchantPrices
+## Notes: The 5 best enchants for every gear slot, for every class and spec, with the recipe and the price of its materials, and Wowhead's picks. Uses OneForAll's data. (WoW Forever)
+## Author: Slanoth83
+## Version: 0.6.1-forever
+## Dependencies: OneForAll
+## OptionalDeps: Auctionator
+## SavedVariables: EnchantPricesDB
+## IconTexture: Interface\Icons\Trade_Engraving
+
+Recommended.lua
+EnchantPrices.lua

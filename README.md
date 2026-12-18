@@ -14,6 +14,7 @@ Every addon has its own zip – download only the ones you want:
 | HerbPrice | [HerbPrice.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/HerbPrice.zip) |
 | QuestPlanner | [QuestPlanner.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/QuestPlanner.zip) (needs the OneForAll addon) |
 | QuickBuy | [QuickBuy.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/QuickBuy.zip) |
+| EnchantPrices | [EnchantPrices.zip](https://github.com/slanoth83/Wow-forever-Addons/raw/main/downloads/EnchantPrices.zip) (needs the OneForAll addon) |
 
 1. Click the zip link – the download starts.
 2. Open the zip and drag the addon folder inside it (e.g. `WritPrice`) to
@@ -37,8 +38,9 @@ Every addon has a `?` / Info button or a command that shows its help.
 | **HerbPrice** | A small window with herb and ore AH prices, most expensive first. The icon switches herbs / ores; views: all, this zone, top 5 and top 10. Your own AH scan or Auctionator's prices. Where each herb / ore grows from Wowhead's WoW Forever node data. | `/hp` |
 | **QuestPlanner** | Class quests and dungeon quests with all their pre-quests in one window: status, zone where you get each quest, map buttons, rewards. Faction / race / class filters for planning alts, an **Upgrades** tab with the quests whose rewards are gear upgrades for you, a **BiS** tab: the 6 best items per slot and where each one comes from (drop, quest line, crafting cost), a **Trainers** tab: profession trainers with their ranks, rank books and quests, and the weapon masters, a **Pix Xizzix** tab with the Undermine Trader's items and prices, a **Bag quests** list (every quest that rewards a bag, biggest first), key / attunement / bag icons also on Questie's map, and a Questie-style **quest tracker** that can be hidden and also works in dungeons. Uses OneForAll's quest data (OneForAll must be enabled). | `/qplan`, `/qpt` |
 | **QuickBuy** | Buys the cheapest auctions of an item under your max price per unit – click one button (or a key) again and again. Stackable goods: the N cheapest units at once (PRICE → CONFIRM); the server's exact price is checked before buying and nothing over your max is bought. Budget limit and a counter of what you bought. | `/qb` |
+| **EnchantPrices** | The 5 best enchants for every gear slot, for any class and spec (OneForAll's stat weights), with the recipe and the price of its materials from Auctionator's scan, how many of each material you have, and Wowhead's WoW Forever picks. Shift-click an enchant: its materials go to an Auctionator shopping list. Uses OneForAll's data. | `/ench` |
 
-WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own. QuestPlanner needs the **OneForAll** addon (it reads its quest database).
+WritPrice, WaylaidCrates and MarketHistory work best together, but each addon also works on its own. QuestPlanner and EnchantPrices need the **OneForAll** addon (they read its data).
 
 ## Screenshots and usage
 
@@ -142,11 +144,30 @@ The game allows buying only from a real click or key press, so every purchase ne
 
 <br clear="right">
 
+### EnchantPrices – the best enchants and what they cost
+
+![EnchantPrices with its help](images/enchantprices.png)
+
+Needs **OneForAll** (enchants, recipes and stat weights); prices come from **Auctionator**'s last scan.
+
+1. Open it with the minimap icon or `/ench`. The `?` button opens the help.
+2. Pick a **class** (icons at the top) and a **spec** (buttons under them) – your own at first.
+3. Click a **slot** on the left (your equipped item's icon; 1H / 2H / Sh / OH = one-hand, two-hand, shield, off-hand): its 5 best enchants by stat value with the spec's weights. **Green** = the best; **Wowhead #n** = Wowhead's WoW Forever guide recommends it for this spec; blue **WH** rows = a Wowhead pick that is not in the top 5 by stats.
+4. Each row: the stats, the profession and skill (or the quest / reputation for arcanums and librams – "not crafted"), the material price and the value.
+5. Hover a row: the recipe, every material with its AH price and how many you have (bags and bank, green number).
+
+![EnchantPrices – materials to Auctionator](images/enchantprices-tooltip.png)
+
+6. **Shift-click** a row: its materials go to the Auctionator shopping list **Enchant Mats** (again = more of them) – open Auctionator's Shopping tab and search the list. **Clear mats** (or `/ench clearmats`) empties it.
+
+`/ench minimap` – minimap icon on / off, `/ench lock` – lock the icon. `*` = a material has no price yet: scan the AH with Auctionator.
+
 ## Changelog
 
 Every update is listed here, newest first.
 
 ### 2026-12-18 (later)
+- **EnchantPrices 0.6.1** – added to the repository: the 5 best enchants for every gear slot, for any class and spec (OneForAll's stat weights), recipes and material prices from Auctionator's scan, the materials you have (bags and bank), Wowhead's WoW Forever picks (Wowhead #n / WH rows), Shift-click = materials to the Auctionator list "Enchant Mats", `?` help, minimap icon. Needs OneForAll.
 - **QuickBuy 0.3** – new addon: buys the cheapest auctions of an item under your max price per unit with one button (or a key / `/qb buy`) clicked again and again. Works with WoW Forever's AH: stackable goods are bought as the N cheapest units at once (PRICE → CONFIRM, the server's exact price is checked and nothing over your max is bought), other items one auction per click. Item list with max prices (shift-click or drag an item), budget limit, bought counter, `?` help, Buy button beside the AH under MarketHistory's Scan button.
 
 ### 2026-12-18

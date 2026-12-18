@@ -10,6 +10,7 @@ ZIPS = {
     "HerbPrice": ["HerbPrice"],
     "QuestPlanner": ["QuestPlanner"],
     "QuickBuy": ["QuickBuy"],
+    "EnchantPrices": ["EnchantPrices"],
 }
 os.makedirs("downloads", exist_ok=True)
 for zipname, folders in ZIPS.items():
